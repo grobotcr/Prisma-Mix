@@ -34,3 +34,20 @@ jobs:
           name: PRISMA-MIX-Windows-x64
           path: desktop/dist/PRISMA-MIX-Setup-x64.exe
           if-no-files-found: error
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PRISMA-MIX-Windows-x64
+      - name: Publicar descarga experimental
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          tag="windows-preview-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" PRISMA-MIX-Setup-x64.exe --repo "$REPO" --target "$GITHUB_SHA" --prerelease --title "PRISMA MIX para Windows · versión de prueba" --notes "Instalador x64 con mezclador y motor de medición incluidos. Prueba física con X-USB pendiente."
