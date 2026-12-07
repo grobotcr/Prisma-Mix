@@ -3,7 +3,7 @@ import plistlib, shutil
 root=Path(__file__).resolve().parent
 web=root/'PrismaMix/Web'
 web.mkdir(parents=True,exist_ok=True)
-for name in ['index.html','style.css','app.js','studio.js','graphs.js','compat.js']:
+for name in ['index.html','style.css','app.js','studio.js','graphs.js','autoeq.js','compat.js']:
  shutil.copyfile(root.parent/'dist'/name,web/name)
 p=web/'index.html';p.write_text(p.read_text().replace('</body>','<script src="native.js"></script></body>'))
 shutil.copyfile(root/'native.js',web/'native.js')
