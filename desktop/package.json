@@ -1,0 +1,16 @@
+{
+  "name": "prisma-mix",
+  "version": "0.6.0",
+  "description": "Mezclador y medición de sistemas X32 y XR18",
+  "author": "PRISMA MIX",
+  "main": "main.cjs",
+  "devDependencies": {"electron":"38.7.2","electron-builder":"26.0.12"},
+  "build": {
+    "appId":"com.grobotcr.prismamix",
+    "productName":"PRISMA MIX",
+    "files":["main.cjs"],
+    "extraResources":[{"from":"../dist","to":"dist","filter":["**/*","!*.zip"]},{"from":"../bridge.mjs","to":"bridge.mjs"},{"from":"../build/measurement","to":"measurement"}],
+    "win":{"target":"nsis","artifactName":"PRISMA-MIX-Setup-x64.exe"},
+    "nsis":{"oneClick":true,"perMachine":false}
+  }
+}
