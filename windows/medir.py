@@ -1,7 +1,6 @@
 """Asistente X-USB. Perfil: salidas USB 1=cajas, 2=sub; entrada 1=ECM8000."""
 import json
-from pathlib import Path
-from tkinter import Tk, messagebox
+import sys
 import numpy as np
 from scipy import signal
 
@@ -37,33 +36,27 @@ def measure(x,y):
 
 def main():
     import sounddevice as sd
-    root=Tk(); root.withdraw()
+    position=int(sys.argv[1])
+    if position not in (1,2,3): raise ValueError("Posición inválida")
     devices=sd.query_devices()
     options=[i for i,d in enumerate(devices) if any(s in d['name'].lower() for s in ('x-usb','x32')) and d['max_input_channels'] and d['max_output_channels']>=2]
     if not options: raise ValueError("Conecta la X-USB y habilita su entrada y salida estéreo en Windows.")
     idx=options[0]; x=stimulus(); results=[]
-    for position in range(1,4):
-        if not messagebox.askokcancel("PRISMA · posición "+str(position),
-            "Coloca el micrófono en la posición "+str(position)+". Se reproducirán tres pruebas de ruido rosa. Confirma que USB 1 alimenta solo las cajas y USB 2 solo el sub, con sus filtros activos."): return
-        takes=[]
-        for left,right in [(1,0),(0,1),(1,1)]:
-            y=sd.playrec(np.column_stack((x*left,x*right)).astype('float32'),samplerate=RATE,channels=1,device=(idx,idx),blocking=True)
-            takes.append(measure(x,y[:,0]))
-        a,b,total=takes; f,h,c,g,delay,p=total
-        mask=a[3]&b[3]&g&(f>=40)&(f<=200)
-        near=mask&(abs(a[1])<2*abs(b[1]))&(abs(b[1])<2*abs(a[1]))
-        loss=near&(abs(h)<.71*np.maximum(abs(a[1]),abs(b[1])))
-        def spectrum():
-            return [float(10*np.log10(max(1e-30,np.sum(p[(f>=hz/2**(1/6))&(f<hz*2**(1/6))])))) for hz in BANDS]
-        bands=spectrum()
-        Path(f'posicion-{position}.json').write_text(json.dumps(bands))
-        results.append(dict(posicion=position,retardo_cajas_ms=a[4],retardo_sub_ms=b[4],
-          posible_cancelacion_hz=f[loss].tolist(),solapamiento_fiable_hz=f[near].tolist(),
-          fase_relativa_grados=np.angle(a[1][near]*np.conj(b[1][near]),deg=True).tolist(),
-          coherencia=c[near].tolist()))
-        Path('resultado.json').write_text(json.dumps(results,indent=2))
-    persistent=set.intersection(*(set(r['posible_cancelacion_hz']) for r in results))
-    messagebox.showinfo("Medición terminada","Cancelación repetida cerca de "+str(round(min(persistent)))+" Hz." if persistent else "Las tres posiciones no muestran una cancelación común con confianza suficiente.")
-if __name__=='__main__':
-    try: main()
-    except Exception as exc: messagebox.showerror("Medición interrumpida",str(exc))
+    takes=[]
+    for left,right in [(1,0),(0,1),(1,1)]:
+        y=sd.playrec(np.column_stack((x*left,x*right)).astype('float32'),samplerate=RATE,channels=1,device=(idx,idx),blocking=True)
+        takes.append(measure(x,y[:,0]))
+    a,b,total=takes; f,h,c,g,delay,p=total
+    mask=a[3]&b[3]&g&(f>=40)&(f<=200)
+    near=mask&(abs(a[1])<2*abs(b[1]))&(abs(b[1])<2*abs(a[1]))
+    loss=near&(abs(h)<.71*np.maximum(abs(a[1]),abs(b[1])))
+    def spectrum():
+        return [float(10*np.log10(max(1e-30,np.sum(p[(f>=hz/2**(1/6))&(f<hz*2**(1/6))])))) for hz in BANDS]
+    bands=spectrum()
+    results.append(dict(posicion=position,retardo_cajas_ms=a[4],retardo_sub_ms=b[4],
+      posible_cancelacion_hz=f[loss].tolist(),solapamiento_fiable_hz=f[near].tolist(),
+      fase_relativa_grados=np.angle(a[1][near]*np.conj(b[1][near]),deg=True).tolist(),
+      coherencia=c[near].tolist()))
+    print(json.dumps(dict(results[0],bands=bands)))
+if __name__=="__main__":
+    main()
