@@ -1,0 +1,92 @@
+PRISMA MIX v0.4 — EQ de salidas X32
+Seis bandas táctiles independientes para buses, matrices y Main LR. Ajustes locales incluidos en escenas; no se envían al hardware. Canales: cuatro bandas.
+
+PRISMA v0.3 — edición gráfica local
+EQ: arrastrar bandas para frecuencia/ganancia, punto Q para ancho.
+Compresor y gate: umbral y ratio/rango arrastrables.
+Envolvente táctil: ataque, hold y release con escalas separadas.
+Copiar/pegar por módulo entre canales, deshacer y restablecer.
+Eventos touch para Safari 12 y mouse/teclado. Pendiente prueba en iPad físico.
+No modifica hardware ni realiza mediciones de audio/RF.
+
+PRISMA MIX v0.2 — ampliación de interfaz web
+
+NOVEDADES
+- RTA simulado: barras/curva, 31/100 bandas visuales, fuente, promedio,
+  congelación, retención y reinicio de picos, EQ local superpuesto.
+- Editor de canal: entrada/preamp/phantom/HPF/delay, gate, compresor,
+  EQ de 4 bandas (tipo/frecuencia/ganancia/Q), envíos, inserto y salida.
+- DCA, grupos de mute, matrices: planificación de miembros, niveles y envíos.
+- Plan de routing X32: entradas, XLR, AES50 A/B, Card USB y Ultranet.
+- Monitor/solo, talkback, oscilador y configuración general de referencia.
+- Ajustes nuevos incluidos en las escenas JSON existentes.
+- Adaptaciones para Safari 12: sintaxis, clonación, FileReader, diálogos,
+  controles y estilos alternativos. Sin prueba en un iPad mini 3 físico.
+
+Los controles nuevos son LOCALES; no procesan audio ni escriben hardware.
+El RTA no es una medición real y no accede al micrófono del iPad.
+El routing es una selección simplificada, no un mapa completo del firmware.
+DCA y matrices son diseños de referencia; no simulan la suma de audio.
+La sección Configuración > Cobertura detalla lo disponible y lo pendiente.
+El puente conserva únicamente los controles básicos de v0.1 descritos abajo.
+
+Pruebas: node --test test.mjs studio.test.mjs
+
+PRISMA MIX v0.1 — edición experimental
+
+El sitio publicado es un demo interactivo. El paquete local incluye la misma
+interfaz y un puente OSC/UDP para probar control básico de hardware.
+No hay todavía instaladores nativos para macOS, Windows, iOS o Android.
+No se ha probado con una consola física: haz primero pruebas sin público.
+
+INSTALAR EN MAC O WINDOWS
+1. Instala Node.js 20 o posterior desde nodejs.org.
+2. Descomprime prisma-local.zip.
+3. Abre Terminal/PowerShell en la carpeta extraída.
+4. Ejecuta: node bridge.mjs
+5. Abre la dirección completa con ?key=... que imprime la terminal.
+6. En Conectar mixer, selecciona modelo e IP de la consola.
+El puente lee primero el estado completo. Si no lo recibe, rechaza el control.
+La clave cambia en cada arranque; solo compártela con operadores autorizados.
+Permite Node.js en el firewall únicamente para tu red privada.
+
+WI-FI EN IPAD Y ANDROID
+Conecta todos los equipos al mismo router, sin aislamiento de clientes.
+X32 Rack: cable Ethernet entre consola y router; tablet/teléfono por Wi-Fi.
+XR18: Ethernet al router o Wi-Fi cliente de la misma red.
+Mantén el Mac/PC despierto con el puente abierto. En Safari/Chrome de la tablet
+abre la URL Wi-Fi/LAN exacta con clave que muestra la terminal del Mac/PC.
+No uses el enlace del demo para controlar hardware.
+No se necesita Internet una vez descargado. Las fuentes externas tienen fallback.
+El puente usa HTTP en la red local, no expongas el puerto a Internet ni lo uses
+en una red pública. Cierra la terminal al terminar.
+
+IMPLEMENTADO
+- Demo táctil adaptable, canales por bancos, mute y solo visual, panorama.
+- X32: 32 canales y 16 buses. XR18: 16 canales de preamp y 6 buses.
+- Puente: faders, mute, panorama, envíos, niveles y mute de buses y LR.
+- OSC: X32 UDP 10023 / XR18 UDP 10024; lectura y suscripción /xremote.
+- Escenas locales con exportación/importación JSON; recuperar desconecta hardware.
+- Biblioteca de 12 presets de diseño local para voz, instrumentos, máster y FX.
+- Rack de referencia editable con tap tempo. Mapa de escenario editable.
+
+PENDIENTE PARA CONTROL COMPLETO
+- EQ/dinámica y efectos reales, ganancias, phantom, solo, medidores reales.
+- Routing físico, entrada auxiliar estéreo 17/18 XR18, retornos FX, DCA/matrices.
+- Recuperación de escenas en hardware y compatibilidad con .scn.
+- Aplicaciones nativas sin puente y distribución firmada.
+- Validación física y rendimiento con varios operadores.
+El demo no procesa audio. Los medidores del demo son simulados y se desactivan
+al conectar hardware. EQ/compresor/FX y mapeo son diseños locales en v0.1.
+Los números de canal son la referencia real; los nombres iniciales son ejemplos.
+Los cambios de canal vinculados/estéreo respetan la configuración de la consola.
+Los presets son puntos de partida, no ajustes universales para cualquier micrófono.
+
+PRUEBAS DE CÓDIGO
+node --test test.mjs
+Comprueban OSC, validación, permisos HTTP, sincronización con consola UDP simulada
+para ambos modelos y rechazo de valores fuera de rango. No sustituyen prueba física.
+
+REFERENCIAS DE PROTOCOLO
+https://mediadl.musictribe.com/download/software/behringer/XAIR/X%20AIR%20Remote%20Control%20Protocol.pdf
+https://github.com/pmaillot/X32-Behringer
