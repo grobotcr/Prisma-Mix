@@ -1,16 +1,90 @@
 {
   "name": "prisma-mix",
-  "version": "0.6.0",
-  "description": "Mezclador y medición de sistemas X32 y XR18",
+  "version": "0.7.0",
+  "description": "Mezclador para Behringer X32, WING y XR18",
   "author": "PRISMA MIX",
   "main": "main.cjs",
-  "devDependencies": {"electron":"38.7.2","electron-builder":"26.0.12"},
+  "devDependencies": {
+    "electron": "38.7.2",
+    "electron-builder": "26.0.12"
+  },
   "build": {
-    "appId":"com.grobotcr.prismamix",
-    "productName":"PRISMA MIX",
-    "files":["main.cjs"],
-    "extraResources":[{"from":"../dist","to":"dist","filter":["**/*","!*.zip"]},{"from":"../bridge.mjs","to":"bridge.mjs"},{"from":"../build/measurement","to":"measurement"}],
-    "win":{"target":"nsis","artifactName":"PRISMA-MIX-Setup-x64.exe"},
-    "nsis":{"oneClick":true,"perMachine":false}
+    "appId": "com.grobotcr.prismamix",
+    "productName": "PRISMA MIX",
+    "files": [
+      "main.cjs"
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "PRISMA-MIX-Windows.exe",
+      "extraResources": [
+        {
+          "from": "../dist",
+          "to": "dist",
+          "filter": [
+            "**/*",
+            "!*.zip"
+          ]
+        },
+        {
+          "from": "../bridge.mjs",
+          "to": "bridge.mjs"
+        },
+        {
+          "from": "../build/measurement",
+          "to": "measurement"
+        }
+      ]
+    },
+    "portable": {
+      "requestExecutionLevel": "user"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "PRISMA-MIX-Mac-${arch}.zip",
+      "extraResources": [
+        {
+          "from": "../dist",
+          "to": "dist",
+          "filter": [
+            "**/*",
+            "!*.zip"
+          ]
+        },
+        {
+          "from": "../bridge.mjs",
+          "to": "bridge.mjs"
+        }
+      ]
+    },
+    "linux": {
+      "target": "dir",
+      "extraResources": [
+        {
+          "from": "../dist",
+          "to": "dist",
+          "filter": [
+            "**/*",
+            "!*.zip"
+          ]
+        },
+        {
+          "from": "../bridge.mjs",
+          "to": "bridge.mjs"
+        }
+      ]
+    }
   }
 }

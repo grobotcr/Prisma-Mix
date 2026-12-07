@@ -1,0 +1,5 @@
+node_modules/
+desktop/dist/
+desktop/package-lock.json
+build/
+temp/

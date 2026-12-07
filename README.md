@@ -1,4 +1,12 @@
 # PRISMA MIX
+**Descargar:** en Releases (columna derecha de GitHub) baja `PRISMA-MIX-Windows.exe` o `PRISMA-MIX-Mac-arm64.zip` / `-x64.zip` y ábrelo. No se instala nada más: todo va incluido. Para el iPad o el celular, abre Ajustes en la app de la computadora y usa la dirección de "IPAD Y CELULARES" en Safari o Chrome (misma red Wi-Fi).
+
+Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real: faders, mutes, paneo, envíos a buses (perillas y Monitores), Gate/EQ/Comp encendido y apagado, solo (X32 y XR18) y nombres de canal leídos de la consola. La WING aún no se ha probado con una consola física.
+
+PRISMA MIX v0.7 — consola grafito
+- Nueva mezcla: 16 canales a la vista en iPad horizontal y laptop (8 en vertical), Master fijo, franja con todos los canales, escenas en la barra superior y secciones abajo.
+- Búsqueda automática de WING, X32 y XR18 en la red (Mac y Windows).
+- Medidores reales y solo en WING: pendientes.
 En Windows, descarga PRISMA-MIX-Setup-x64.exe desde Releases cuando esté disponible. El instalador incluye la ventana de escritorio, el mezclador y el motor de medición. Los scripts y requisitos de Python y Node que aparecen en las instrucciones de desarrollo solo se utilizan al ejecutar el código fuente. Para medir con la consola se necesita que Windows reconozca la X-USB.
 PRISMA MIX v0.4 — EQ de salidas X32
 Seis bandas táctiles independientes para buses, matrices y Main LR. Ajustes locales incluidos en escenas; no se envían al hardware. Canales: cuatro bandas.
