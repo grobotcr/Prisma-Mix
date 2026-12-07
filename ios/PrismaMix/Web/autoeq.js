@@ -16,3 +16,36 @@ async function calculateAutoEQ(files){
  }catch(e){toast(e.message)}
 }
 function saveAutoEQ(){state.studio.geqProposal=Array.from(document.querySelectorAll('.geqdelta'),el=>Math.max(-6,Math.min(3,Number(el.value)||0)));save();toast('Propuesta guardada')}
+
+if (location.hostname === '127.0.0.1' && token) {
+  api('health').then(info => {
+    if (!info.desktopMeasurement) return;
+    const button = document.createElement('button');
+    button.textContent = 'Medición del sistema';
+    button.onclick = showMeasurement;
+    document.querySelector('header .header-right').appendChild(button);
+  }).catch(() => {});
+}
+
+let measurements=[], capturing=false;
+function showMeasurement(){
+ const n=measurements.length;
+ if(document.querySelector('#modal').hasAttribute('open'))closeModal();
+ modal('<h2>Medición del sistema</h2><p>X-USB · 48 kHz. Retorno USB 1 a cajas, retorno 2 a sub y micrófono en entrada USB 1.</p><p id="measurementStatus"></p><div id="measureActions"></div>'+closeButton);
+ const status=document.querySelector('#measurementStatus'), actions=document.querySelector('#measureActions');
+ if(capturing){status.textContent='Capturando cajas, sub y conjunto…';return}
+ status.textContent=measurements.map(r=>'Posición '+r.posicion+' · cajas '+r.retardo_cajas_ms.toFixed(1)+' ms · sub '+r.retardo_sub_ms.toFixed(1)+' ms').join(' | ');
+ if(n===3){
+ const repeated=measurements[0].posible_cancelacion_hz.filter(f=>measurements.every(r=>r.posible_cancelacion_hz.includes(f)));
+ status.textContent+= repeated.length?' · Posible cancelación repetida cerca de '+Math.round(repeated[0])+' Hz.':' · Sin cancelación común detectable en las tres posiciones.';
+ }
+ const details=document.createElement('details');const title=document.createElement('summary');title.textContent='Fase y coherencia en la zona de cruce';details.appendChild(title);
+ measurements.forEach(r=>{const text=document.createElement('pre');text.textContent='Posición '+r.posicion+'\n'+r.solapamiento_fiable_hz.map((f,i)=>Math.round(f)+' Hz · '+Math.round(r.fase_relativa_grados[i])+'° · '+Math.round(r.coherencia[i]*100)+' %').join('\n');details.appendChild(text)});if(n)actions.appendChild(details);
+ const btn=document.createElement('button');actions.appendChild(btn);
+ btn.textContent=n===3?'Nueva serie':'Micrófono en posición '+(n+1)+' · iniciar ruido de prueba';
+ btn.onclick=async()=>{
+ if(n===3){measurements=[];showMeasurement();return}
+ if(capturing)return;capturing=true;btn.disabled=true;status.textContent='Capturando cajas, sub y conjunto…';
+ try{measurements.push(await api('measurement',{position:n+1}))}catch(e){toast(e.message)}finally{capturing=false;if(document.querySelector('#modal').hasAttribute('open')&&document.querySelector('#measurementStatus'))showMeasurement()}
+ };
+}
