@@ -1,4 +1,5 @@
 // PRISMA Bridge: HTTP on a trusted LAN <-> OSC/UDP. No external dependencies.
+import {spawn} from 'node:child_process';
 import http from 'node:http';
 import dgram from 'node:dgram';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
@@ -27,10 +28,23 @@ export class MixerBridge{
  snapshot(){return{connected:this.ready&&Date.now()-this.lastSeen<6000,model:this.model,values:this.values}}
  set(batch){if(!this.snapshot().connected)throw Error('La consola no responde; reconecta antes de continuar');if(!Array.isArray(batch)||batch.length>64)throw Error('Lote inválido');for(const x of batch)if(this.allowed.get(x.path)!==x.type||!Number.isFinite(x.value)||x.value<0||x.value>1||(x.type==='i'&&!Number.isInteger(x.value)))throw Error('Parámetro inválido');for(const x of batch){this.socket.send(encode(x.path,x.value,x.type),this.port,this.ip,()=>{});this.query(x.path)}return{sent:batch.length}}
 }
-export function createServer({key=randomBytes(24).toString('hex'),mixer=new MixerBridge(),root=path.join(here,'dist')}={}){
+export function createServer({key=randomBytes(24).toString('hex'),mixer=new MixerBridge(),root=path.join(here,'dist'),desktopMeasurement=false}={}){
+let measuring=false;
 const server=http.createServer(async(req,res)=>{res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');const json=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};let pathname;try{pathname=new URL(req.url,'http://localhost').pathname}catch{return json(400,{error:'URL inválida'})}
  if(pathname.startsWith('/api/')){const k=Buffer.from(req.headers['x-prisma-key']||'');const expected=Buffer.from(key);if(k.length!==expected.length||!timingSafeEqual(k,expected))return json(401,{error:'Clave inválida: abre la URL con clave de la terminal'});if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`)return json(403,{error:'Origen no permitido'});
  try{let body={};if(req.method==='POST'){if(!String(req.headers['content-type']).startsWith('application/json'))return json(415,{error:'JSON requerido'});let data='';for await(const chunk of req){data+=chunk;if(data.length>20000)throw Error('Solicitud demasiado grande')}body=JSON.parse(data||'{}')}
- if(pathname==='/api/health'&&req.method==='GET')return json(200,{ok:true,version:'0.1'});if(pathname==='/api/state'&&req.method==='GET')return json(200,mixer.snapshot());if(pathname==='/api/connect'&&req.method==='POST')return json(200,await mixer.connect(body.model,body.ip));if(pathname==='/api/set'&&req.method==='POST')return json(200,mixer.set(body.batch));if(pathname==='/api/disconnect'&&req.method==='POST'){mixer.stop();return json(200,{ok:true})}return json(404,{error:'Ruta no encontrada'})}catch(e){return json(400,{error:e.message})}}
+ if(pathname==='/api/measurement' && req.method==='POST' && desktopMeasurement && process.platform==='win32' && req.socket.remoteAddress==='127.0.0.1'){
+ if(measuring)return json(409,{error:'El asistente ya está abierto'});
+ measuring=true;
+ const position=body.position;
+ if(![1,2,3].includes(position)){measuring=false;return json(400,{error:'Posición inválida'})}
+ const child=spawn(path.join(here,'windows','.venv','Scripts','python.exe'),['-X','utf8',path.join(here,'windows','medir.py'),String(position)],{windowsHide:true});
+ let output='',errors='',failed=false;
+ child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>errors+=chunk);
+ child.once('error',()=>{failed=true;measuring=false;json(500,{error:'Instala el motor con windows/Preparar-medicion.cmd'})});
+ child.once('close',code=>{measuring=false;if(failed)return;try{if(code!==0)throw Error(errors.trim().split('\n').pop()||'Captura interrumpida');json(200,JSON.parse(output))}catch(e){json(400,{error:e.message})}});
+ return;
+ }
+ if(pathname==='/api/health'&&req.method==='GET')return json(200,{ok:true,version:'0.1',desktopMeasurement:desktopMeasurement && process.platform==='win32'});if(pathname==='/api/state'&&req.method==='GET')return json(200,mixer.snapshot());if(pathname==='/api/connect'&&req.method==='POST')return json(200,await mixer.connect(body.model,body.ip));if(pathname==='/api/set'&&req.method==='POST')return json(200,mixer.set(body.batch));if(pathname==='/api/disconnect'&&req.method==='POST'){mixer.stop();return json(200,{ok:true})}return json(404,{error:'Ruta no encontrada'})}catch(e){return json(400,{error:e.message})}}
  if(req.method!=='GET')return json(405,{error:'Método no permitido'});const files={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/studio.js':'studio.js','/autoeq.js':'autoeq.js','/graphs.js':'graphs.js','/compat.js':'compat.js','/style.css':'style.css','/LEEME.txt':'LEEME.txt','/prisma-local.zip':'prisma-local.zip'};const file=files[pathname];if(!file)return json(404,{error:'No encontrado'});try{const data=await readFile(path.join(root,file));res.writeHead(200,{'Content-Type':file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.zip')?'application/zip':'text/plain; charset=utf-8'});res.end(data)}catch{return json(404,{error:'Archivo no encontrado'})}});server.on('close',()=>mixer.stop());return{server,key,mixer}}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){const {server,key}=createServer();const port=Number(process.env.PRISMA_PORT||8787);server.listen(port,'0.0.0.0',()=>{console.log('\nPRISMA MIX · Puente local experimental\nMantén esta terminal abierta. Comparte la URL solo con tus operadores.\n');console.log(`Este equipo: http://localhost:${port}/?key=${key}`);for(const list of Object.values(os.networkInterfaces()))for(const net of list||[])if(net.family==='IPv4'&&!net.internal)console.log(`Wi-Fi / LAN: http://${net.address}:${port}/?key=${key}`);console.log('\nNo abras este puerto a Internet. Ctrl+C para detener.\n')});server.on('error',e=>{console.error(e.message);process.exitCode=1})}
