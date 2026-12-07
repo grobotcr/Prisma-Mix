@@ -58,5 +58,17 @@ def main():
       fase_relativa_grados=np.angle(a[1][near]*np.conj(b[1][near]),deg=True).tolist(),
       coherencia=c[near].tolist()))
     print(json.dumps(dict(results[0],bands=bands)))
+def self_test():
+    """Checks the bundled engine without audio hardware: libraries load and a synthetic take measures."""
+    import os
+    import sounddevice  # noqa: F401  (must be bundled)
+    x=stimulus(); delay=96
+    y=np.concatenate((np.zeros(delay),x))[:len(x)]*.5+np.random.default_rng(1).normal(scale=1e-4,size=len(x))
+    f,h,c,g,lag_ms,_=measure(x,y)
+    assert abs(lag_ms-delay*1000/RATE)<.1, lag_ms
+    print(json.dumps(dict(ok=True,retardo_ms=round(lag_ms,3))))
+
 if __name__=="__main__":
-    main()
+    import os
+    if os.environ.get("PRISMA_SELF_TEST")=="1": self_test()
+    else: main()
