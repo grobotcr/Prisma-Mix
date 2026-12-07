@@ -117,3 +117,5 @@ dialog h2,.section-head h2,.card h3,.empty h2{font-family:'Inter Tight',sans-ser
 .knob{flex:0 0 26px;width:26px;height:26px;cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
 .knob:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 .share-url{display:flex;gap:8px;align-items:center;margin-top:8px}.share-url code{flex:1;font:13px 'JetBrains Mono',monospace;background:#000;padding:10px;border-radius:6px;word-break:break-all;color:#d3c2ff}
+.meter-live i{display:block!important;height:100%!important;animation:none!important}
+.meter-live b{position:absolute;top:0;left:0;right:0;height:100%;background:#000;transition:height .08s linear}

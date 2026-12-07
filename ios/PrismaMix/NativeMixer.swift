@@ -72,9 +72,65 @@ private func fromWing(_ kind: String, _ v: Double) -> Double {
     switch kind { case "on": return v > 0 ? 0 : 1; case "flag": return v > 0 ? 1 : 0; case "pan": return min(1, max(0, (v + 100) / 200)); default: return dbToFader(v) }
 }
 
+// ---- Meters (dBFS, nil = silence) ----
+// X32: "/meters/1" blob of little-endian floats (linear); first 32 = input channels.
+// XR18: "/meters/1" blob of little-endian int16 in 1/256 dB; 0-15 inputs, 36-37 main L/R.
+// WING: native protocol (TCP 2222, channel 3) asks for the 40 strips; data comes by UDP, big-endian int16 in 1/256 dB, 8 per strip.
+private func meterBlob(_ data: Data) -> (address: String, payload: [UInt8])? {
+    let b = [UInt8](data)
+    guard b.count >= 20, String(bytes: b[0..<8], encoding: .ascii) == "/meters/", let end = b.firstIndex(of: 0) else { return nil }
+    let address = String(bytes: b[0..<end], encoding: .ascii) ?? ""
+    var o = ((end + 4) / 4) * 4
+    guard o + 8 <= b.count, b[o] == 44, b[o + 1] == 98 else { return nil }
+    o += 4
+    let size = Int(Int32(bitPattern: UInt32(b[o]) << 24 | UInt32(b[o + 1]) << 16 | UInt32(b[o + 2]) << 8 | UInt32(b[o + 3]))); o += 4
+    return (address, Array(b[o..<min(b.count, o + max(0, size))]))
+}
+private func le32(_ b: [UInt8], _ o: Int) -> UInt32 { UInt32(b[o]) | UInt32(b[o + 1]) << 8 | UInt32(b[o + 2]) << 16 | UInt32(b[o + 3]) << 24 }
+private func q2db(_ v: Int16) -> Any { if Int(v) <= -90 * 256 { return NSNull() }; return Double(v) / 256 }
+private func x32Meters(_ b: [UInt8]) -> [Any] {
+    guard b.count >= 8 else { return [] }
+    let n = min(Int(Int32(bitPattern: le32(b, 0))), (b.count - 4) / 4)
+    return (0..<max(0, min(32, n))).map { i -> Any in
+        let v = Double(Float(bitPattern: le32(b, 4 + i * 4)))
+        if v > 1e-6 { return max(-90, 20 * log10(v)) }
+        return NSNull()
+    }
+}
+private func xairMeters(_ b: [UInt8]) -> (ch: [Any], main: [Any]?) {
+    guard b.count >= 4 else { return ([], nil) }
+    let n = min(Int(Int32(bitPattern: le32(b, 0))), (b.count - 4) / 2)
+    func v(_ i: Int) -> Any {
+        if i >= n { return NSNull() }
+        return q2db(Int16(bitPattern: UInt16(b[4 + i * 2]) | UInt16(b[5 + i * 2]) << 8))
+    }
+    return ((0..<16).map { v($0) }, n > 37 ? [v(36), v(37)] : nil)
+}
+private func wingMeterRequest(_ port: UInt16) -> Data {
+    var bytes: [UInt8] = [0xdf, 0xd3, 0xd3, UInt8(port >> 8), UInt8(port & 255), 0xd4, 0, 0, 0, 1, 0xdc, 0xa0]
+    for i in 0..<40 { bytes.append(UInt8(i)) }
+    bytes += [0xde, 0xdf, 0xd1]
+    return Data(bytes)
+}
+private func wingMeters(_ data: Data) -> [Any]? {
+    let b = [UInt8](data)
+    guard b.count >= 20, b[0] == 0, b[1] == 0, b[2] == 0, b[3] == 1 else { return nil }
+    func be(_ o: Int) -> Any { q2db(Int16(bitPattern: UInt16(b[o]) << 8 | UInt16(b[o + 1]))) }
+    var out: [Any] = []; var o = 4
+    while o + 16 <= b.count && out.count < 40 {
+        let l = be(o), r = be(o + 2)
+        if let a = l as? Double, let c = r as? Double { out.append(max(a, c)) } else { out.append(l is Double ? l : r) }
+        o += 16
+    }
+    return out
+}
+
 final class NativeMixer {
     typealias Reply = (Result<[String: Any], Error>) -> Void
     private var connection: NWConnection?
+    private var ip = ""
+    private var meterCh: [Any] = [], meterMain: [Any]? = nil, meterAt = Date.distantPast
+    private var meterListener: NWListener?, meterTcp: NWConnection?
     private var generation = UUID()
     private var values: [String: Any] = [:]
     private var allowed: [String: String] = [:]
@@ -91,6 +147,7 @@ final class NativeMixer {
         generation = UUID(); ready = false
         heartbeat?.invalidate(); heartbeat = nil
         connection?.cancel(); connection = nil
+        meterTcp?.cancel(); meterTcp = nil; meterListener?.cancel(); meterListener = nil; meterCh = []; meterMain = nil
         let reply = connectReply; connectReply = nil
         reply?(.failure(failure("Conexión cancelada")))
     }
@@ -98,6 +155,11 @@ final class NativeMixer {
         switch action {
         case "health": reply(.success(["ok": true]))
         case "state": reply(.success(snapshot()))
+        case "meters":
+            let fresh = Date().timeIntervalSince(meterAt) < 1.5
+            let ch: [Any] = fresh ? meterCh : []
+            let main: Any = fresh ? (meterMain.map { $0 as Any } ?? NSNull()) : NSNull()
+            reply(.success(["ch": ch, "main": main]))
         case "disconnect": stop(); reply(.success(["ok": true]))
         case "connect":
             guard connectReply == nil else { reply(.failure(failure("Conexión en curso"))); return }
@@ -129,7 +191,7 @@ final class NativeMixer {
         return a[0] == 10 || (a[0] == 192 && a[1] == 168) || (a[0] == 172 && (16...31).contains(a[1]))
     }
     private func start(_ model: String, _ ip: String, _ reply: @escaping Reply) {
-        stop(); self.model = model; connectReply = reply; values = [:]; allowed = [:]; lastSeen = .distantPast
+        stop(); self.model = model; self.ip = ip; connectReply = reply; values = [:]; allowed = [:]; lastSeen = .distantPast
         let info = models[model]!; wing = [:]
         for i in 1...info.channels {
             let base = String(format: "/ch/%02d/mix", i)
@@ -174,11 +236,63 @@ final class NativeMixer {
     }
     private func query(_ path: String) { transmit(packet(isWing ? (wingAddress(path)?.address ?? path) : path)) }
     // X32/XR18: /xremote keeps updates coming. WING: /*s subscription, which expires after 10 s.
-    private func keepAlive() { transmit(packet(isWing ? "/*s" : "/xremote")); query((models[model]?.main ?? "/main/st/mix") + "/fader") }
+    private func keepAlive() {
+        transmit(packet(isWing ? "/*s" : "/xremote")); query((models[model]?.main ?? "/main/st/mix") + "/fader")
+        if isWing { wingMeterKeep() } else { var m = oscString("/meters"); m.append(oscString(",s")); m.append(oscString("/meters/1")); transmit(m) }
+    }
+    // WING meters are optional: control keeps working if this link fails.
+    private func wingMeterKeep() {
+        let token = generation
+        guard let listener = meterListener else {
+            guard let l = try? NWListener(using: .udp, on: .any) else { return }
+            meterListener = l
+            l.newConnectionHandler = { [weak self] c in
+                guard let self = self, self.generation == token else { c.cancel(); return }
+                c.start(queue: .main); self.receiveMeters(c, token)
+            }
+            l.stateUpdateHandler = { [weak self] state in
+                if case .ready = state, let self = self, self.generation == token { self.wingMeterKeep() }
+            }
+            l.start(queue: .main); return
+        }
+        guard let port = listener.port?.rawValue else { return }
+        guard let tcp = meterTcp else {
+            let t = NWConnection(host: NWEndpoint.Host(ip), port: 2222, using: .tcp)
+            meterTcp = t
+            t.stateUpdateHandler = { [weak self] state in
+                guard let self = self, self.generation == token else { return }
+                switch state {
+                case .ready: t.send(content: wingMeterRequest(port), completion: .idempotent); self.drain(t)
+                case .failed, .cancelled: if self.meterTcp === t { self.meterTcp = nil }
+                default: break
+                }
+            }
+            t.start(queue: .main); return
+        }
+        if case .ready = tcp.state { tcp.send(content: Data([0xdf, 0xd3, 0xd4, 0, 0, 0, 1, 0xdf, 0xd1]), completion: .idempotent) }
+    }
+    private func drain(_ t: NWConnection) {
+        t.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] _, _, done, error in
+            if !done && error == nil { self?.drain(t) }
+        }
+    }
+    private func receiveMeters(_ c: NWConnection, _ token: UUID) {
+        c.receiveMessage { [weak self] data, _, _, error in
+            guard let self = self, self.generation == token else { c.cancel(); return }
+            if let data = data, let ch = wingMeters(data) { self.meterCh = ch; self.meterMain = nil; self.meterAt = Date() }
+            if error == nil { self.receiveMeters(c, token) }
+        }
+    }
     private func receive(_ token: UUID) {
         connection?.receiveMessage { [weak self] data, _, _, error in
             guard let self = self, self.generation == token else { return }
-            if let data = data, let d = decode(data) {
+            if let data = data, !self.isWing, let m = meterBlob(data) {
+                if m.address == "/meters/1" {
+                    if self.model == "XR18" { let x = xairMeters(m.payload); self.meterCh = x.ch; self.meterMain = x.main }
+                    else { self.meterCh = x32Meters(m.payload); self.meterMain = nil }
+                    self.meterAt = Date()
+                }
+            } else if let data = data, let d = decode(data) {
                 if self.isWing {
                     // ",sff"/",sfi": the third item is the value; a bare ",f"/",i" also counts.
                     if let w = self.wing[d.address] {
