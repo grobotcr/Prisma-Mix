@@ -1,0 +1,36 @@
+name: Instalador Windows
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/**', 'windows/**', 'dist/**', 'bridge.mjs', '.github/workflows/windows-installer.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test.mjs studio.test.mjs
+      - run: python -m pip install numpy scipy sounddevice pyinstaller
+      - run: python -m PyInstaller --noconfirm --onedir --name measurement --distpath build --workpath temp/packs --collect-all _sounddevice_data windows/medir.py
+      - name: Verify embedded engine
+        shell: pwsh
+        run: |
+          $env:PRISMA_SELF_TEST = '1'
+          & ./build/measurement/measurement.exe
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - run: npm install --no-audit --no-fund
+        working-directory: desktop
+      - run: npx electron-builder --win nsis --x64 --publish never
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PRISMA-MIX-Windows-x64
+          path: desktop/dist/PRISMA-MIX-Setup-x64.exe
+          if-no-files-found: error
