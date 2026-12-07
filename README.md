@@ -1,3 +1,5 @@
+# PRISMA MIX
+En Windows, descarga PRISMA-MIX-Setup-x64.exe desde Releases cuando esté disponible. El instalador incluye la ventana de escritorio, el mezclador y el motor de medición. Los scripts y requisitos de Python y Node que aparecen en las instrucciones de desarrollo solo se utilizan al ejecutar el código fuente. Para medir con la consola se necesita que Windows reconozca la X-USB.
 PRISMA MIX v0.4 — EQ de salidas X32
 Seis bandas táctiles independientes para buses, matrices y Main LR. Ajustes locales incluidos en escenas; no se envían al hardware. Canales: cuatro bandas.
 
