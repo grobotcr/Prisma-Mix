@@ -28,7 +28,7 @@ export class MixerBridge{
  snapshot(){return{connected:this.ready&&Date.now()-this.lastSeen<6000,model:this.model,values:this.values}}
  set(batch){if(!this.snapshot().connected)throw Error('La consola no responde; reconecta antes de continuar');if(!Array.isArray(batch)||batch.length>64)throw Error('Lote inválido');for(const x of batch)if(this.allowed.get(x.path)!==x.type||!Number.isFinite(x.value)||x.value<0||x.value>1||(x.type==='i'&&!Number.isInteger(x.value)))throw Error('Parámetro inválido');for(const x of batch){this.socket.send(encode(x.path,x.value,x.type),this.port,this.ip,()=>{});this.query(x.path)}return{sent:batch.length}}
 }
-export function createServer({key=randomBytes(24).toString('hex'),mixer=new MixerBridge(),root=path.join(here,'dist'),desktopMeasurement=false}={}){
+export function createServer({key=randomBytes(24).toString('hex'),mixer=new MixerBridge(),root=path.join(here,'dist'),desktopMeasurement=false,measurementExecutable=null}={}){
 let measuring=false;
 const server=http.createServer(async(req,res)=>{res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');const json=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))};let pathname;try{pathname=new URL(req.url,'http://localhost').pathname}catch{return json(400,{error:'URL inválida'})}
  if(pathname.startsWith('/api/')){const k=Buffer.from(req.headers['x-prisma-key']||'');const expected=Buffer.from(key);if(k.length!==expected.length||!timingSafeEqual(k,expected))return json(401,{error:'Clave inválida: abre la URL con clave de la terminal'});if(req.headers.origin&&req.headers.origin!==`http://${req.headers.host}`)return json(403,{error:'Origen no permitido'});
@@ -38,7 +38,7 @@ const server=http.createServer(async(req,res)=>{res.setHeader('Cache-Control','n
  measuring=true;
  const position=body.position;
  if(![1,2,3].includes(position)){measuring=false;return json(400,{error:'Posición inválida'})}
- const child=spawn(path.join(here,'windows','.venv','Scripts','python.exe'),['-X','utf8',path.join(here,'windows','medir.py'),String(position)],{windowsHide:true});
+ const child=spawn(measurementExecutable || path.join(here,'windows','.venv','Scripts','python.exe'),measurementExecutable ? [String(position)] : ['-X','utf8',path.join(here,'windows','medir.py'),String(position)],{windowsHide:true});
  let output='',errors='',failed=false;
  child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>errors+=chunk);
  child.once('error',()=>{failed=true;measuring=false;json(500,{error:'Instala el motor con windows/Preparar-medicion.cmd'})});
