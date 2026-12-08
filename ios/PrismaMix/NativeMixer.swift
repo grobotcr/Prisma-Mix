@@ -125,12 +125,29 @@ private func wingMeters(_ data: Data) -> [Any]? {
     return out
 }
 
+// ---- Channel processing, DCA, FX returns: native console paths (same families as bridge.mjs) ----
+private let x32Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|[12]\d|3[0-2])/(preamp/(trim|invert|hpon|hpf)|delay/(on|time)|gate/(on|mode|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/st|grp/(dca|mute))|/headamp/(0[0-2]\d|03[01])/(gain|phantom)|/dca/[1-8]/(fader|on)|/fxrtn/0[1-8]/mix/(fader|on)|/-stat/selidx)$"#)
+private let xr18Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|1[0-6])/(preamp/(invert|hpon|hpf|rtnsw)|gate/(on|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/lr|mix/(0[7-9]|10)/level|grp/(dca|mute))|/headamp/(0[1-9]|1[0-6])/(gain|phantom)|/dca/[1-4]/(fader|on)|/rtn/[1-4]/mix/(fader|on)|/-stat/selidx)$"#)
+private let wingParam = try! NSRegularExpression(pattern: #"^(/ch/([1-9]|[1-3]\d|40)/(in/set/(\$g|\$vph|trim|inv|dlyon|dly)|in/conn/grp|flt/(lc|lcf)|gate/(on|thr|range|att|hld|rel)|dyn/(on|thr|knee|att|hld|rel|gain)|eq/(on|[1-4][gfq])|main/1/on)|/dca/([1-9]|1[0-6])/(fdr|mute))$"#)
+private func matches(_ r: NSRegularExpression, _ s: String) -> Bool { r.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
+private func isParam(_ model: String, _ path: String) -> Bool { matches(model == "WING" ? wingParam : model == "XR18" ? xr18Param : x32Param, path) }
+private func paramValueOK(_ model: String, _ path: String, _ type: String, _ value: Any?) -> Bool {
+    guard isParam(model, path) else { return false }
+    if type == "s" { guard model == "WING", path.hasSuffix("/in/conn/grp"), let v = value as? String else { return false }; return v == "LCL" || v == "USB" }
+    guard let v = value as? Double, v.isFinite else { return false }
+    if model == "WING" { return type == "f" ? (v >= -150 && v <= 20000) : (type == "i" && v.rounded() == v && v >= 0 && v <= 5) }
+    return type == "f" ? (v >= 0 && v <= 1) : (type == "i" && v.rounded() == v && v >= 0 && v <= 255)
+}
+private func stringPacket(_ address: String, _ value: String) -> Data { var d = oscString(address); d.append(oscString(",s")); d.append(oscString(value)); return d }
+
 final class NativeMixer {
     typealias Reply = (Result<[String: Any], Error>) -> Void
     private var connection: NWConnection?
     private var ip = ""
     private var meterCh: [Any] = [], meterMain: [Any]? = nil, meterAt = Date.distantPast
     private var meterListener: NWListener?, meterTcp: NWConnection?
+    private var rtaBands: [Double] = [], rtaAt = Date.distantPast, rtaWanted = Date.distantPast, rtaSub = Date.distantPast
+    private var rtaAddress: String { model == "XR18" ? "/meters/4" : "/meters/15" }
     private var generation = UUID()
     private var values: [String: Any] = [:]
     private var allowed: [String: String] = [:]
@@ -155,6 +172,25 @@ final class NativeMixer {
         switch action {
         case "health": reply(.success(["ok": true]))
         case "state": reply(.success(snapshot()))
+        case "read":
+            guard connected, let paths = data["paths"] as? [String], paths.count <= 2000 else { reply(.failure(failure("Lista inválida"))); return }
+            let ok = paths.filter { allowed[$0] != nil || isParam(model, $0) }
+            for p in ok { transmit(packet(isWing && allowed[p] != nil ? (wingAddress(p)?.address ?? p) : p)) }
+            let token = generation
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                guard let self = self, self.generation == token else { reply(.failure(failure("Conexión cambiada"))); return }
+                var out: [String: Any] = [:]
+                for p in ok {
+                    if let v = self.values[p] { out[p] = v }
+                    else if self.isWing, let w = self.wing[p], let v = self.values[w.path] { out[p] = v }
+                }
+                reply(.success(["values": out]))
+            }
+        case "rta":
+            rtaWanted = Date()
+            if !isWing && Date().timeIntervalSince(rtaSub) > 4 { rtaSub = Date(); transmit(stringPacket("/meters", rtaAddress)) }
+            let fresh = Date().timeIntervalSince(rtaAt) < 1.5
+            reply(.success(["bands": fresh ? rtaBands : []]))
         case "meters":
             let fresh = Date().timeIntervalSince(meterAt) < 1.5
             let ch: [Any] = fresh ? meterCh : []
@@ -168,16 +204,28 @@ final class NativeMixer {
         case "set":
             guard connected else { reply(.failure(failure("La consola no responde; reconecta"))); return }
             guard let batch = data["batch"] as? [[String: Any]], batch.count <= 64 else { reply(.failure(failure("Lote inválido"))); return }
+            var native: [Bool] = []
             for item in batch {
-                guard let path = item["path"] as? String, let type = item["type"] as? String, allowed[path] == type,
-                      let value = item["value"] as? Double, value.isFinite, value >= 0, value <= 1,
-                      type != "i" || value.rounded() == value else { reply(.failure(failure("Parámetro inválido"))); return }
+                guard let path = item["path"] as? String, let type = item["type"] as? String else { reply(.failure(failure("Parámetro inválido"))); return }
+                let v = item["value"] as? Double
+                let base = allowed[path] == type && v != nil && v!.isFinite && v! >= 0 && v! <= 1 && (type != "i" || v!.rounded() == v!)
+                var arg: Any? = v
+                if type == "s" { arg = item["value"] }
+                guard base || paramValueOK(model, path, type, arg) else { reply(.failure(failure("Parámetro inválido"))); return }
+                native.append(!base)
             }
-            for item in batch {
-                let path = item["path"] as! String, value = item["value"] as! Double
-                if isWing, let w = wingAddress(path) { let (v, t) = toWing(w.kind, value); transmit(packet(w.address, v, t)) }
-                else { transmit(packet(path, value, item["type"] as! String)) }
-                query(path)
+            for (k, item) in batch.enumerated() {
+                let path = item["path"] as! String, type = item["type"] as! String
+                if native[k] {
+                    if type == "s", let text = item["value"] as? String { transmit(stringPacket(path, text)) }
+                    else if let value = item["value"] as? Double { transmit(packet(path, value, type)) }
+                    transmit(packet(path))
+                } else {
+                    let value = item["value"] as! Double
+                    if isWing, let w = wingAddress(path) { let (v, t) = toWing(w.kind, value); transmit(packet(w.address, v, t)) }
+                    else { transmit(packet(path, value, type)) }
+                    query(path)
+                }
             }
             reply(.success(["sent": batch.count]))
         default: reply(.failure(failure("Operación no disponible")))
@@ -238,7 +286,10 @@ final class NativeMixer {
     // X32/XR18: /xremote keeps updates coming. WING: /*s subscription, which expires after 10 s.
     private func keepAlive() {
         transmit(packet(isWing ? "/*s" : "/xremote")); query((models[model]?.main ?? "/main/st/mix") + "/fader")
-        if isWing { wingMeterKeep() } else { var m = oscString("/meters"); m.append(oscString(",s")); m.append(oscString("/meters/1")); transmit(m) }
+        if isWing { wingMeterKeep() } else {
+            transmit(stringPacket("/meters", "/meters/1"))
+            if Date().timeIntervalSince(rtaWanted) < 5 { rtaSub = Date(); transmit(stringPacket("/meters", rtaAddress)) }
+        }
     }
     // WING meters are optional: control keeps working if this link fails.
     private func wingMeterKeep() {
@@ -287,7 +338,11 @@ final class NativeMixer {
         connection?.receiveMessage { [weak self] data, _, _, error in
             guard let self = self, self.generation == token else { return }
             if let data = data, !self.isWing, let m = meterBlob(data) {
-                if m.address == "/meters/1" {
+                if m.address == self.rtaAddress, m.payload.count >= 4 {
+                    let n = min(100, (m.payload.count - 4) / 2)
+                    self.rtaBands = (0..<n).map { i in max(-128, Double(Int16(bitPattern: UInt16(m.payload[4 + i * 2]) | UInt16(m.payload[5 + i * 2]) << 8)) / 256) }
+                    self.rtaAt = Date()
+                } else if m.address == "/meters/1" {
                     if self.model == "XR18" { let x = xairMeters(m.payload); self.meterCh = x.ch; self.meterMain = x.main }
                     else { self.meterCh = x32Meters(m.payload); self.meterMain = nil }
                     self.meterAt = Date()
@@ -295,13 +350,18 @@ final class NativeMixer {
             } else if let data = data, let d = decode(data) {
                 if self.isWing {
                     // ",sff"/",sfi": the third item is the value; a bare ",f"/",i" also counts.
-                    if let w = self.wing[d.address] {
+                    if self.wing[d.address] == nil, isParam("WING", d.address) {
+                        if d.address.hasSuffix("/in/conn/grp") { if let t = d.strings.first { self.values[d.address] = t; self.lastSeen = Date() } }
+                        else if let v: Double = d.numbers.count >= 2 ? Optional(d.numbers[1]) : d.numbers.first, v.isFinite { self.values[d.address] = v; self.lastSeen = Date() }
+                    } else if let w = self.wing[d.address] {
                         if w.kind == "name" {
                             if let text = d.strings.first { self.values[w.path] = String(text.prefix(16)); self.lastSeen = Date() }
                         } else if let v: Double = d.numbers.count >= 2 ? Optional(d.numbers[1]) : d.numbers.first, v.isFinite {
                             self.values[w.path] = fromWing(w.kind, v); self.lastSeen = Date()
                         }
                     }
+                } else if self.allowed[d.address] == nil, (d.types == "f" || d.types == "i"), isParam(self.model, d.address), let v = d.numbers.first, v.isFinite {
+                    self.values[d.address] = v; self.lastSeen = Date()
                 } else if self.allowed[d.address] == "s", d.types == "s", let text = d.strings.first {
                     self.values[d.address] = String(text.prefix(16)); self.lastSeen = Date()
                 } else if (d.types == "f" || d.types == "i"), self.allowed[d.address] == d.types, let v = d.numbers.first, v.isFinite, v >= 0, v <= 1 {

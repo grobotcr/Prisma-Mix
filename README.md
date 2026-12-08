@@ -3,6 +3,12 @@
 
 Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real: faders, mutes, paneo, envíos a buses (perillas y Monitores), Gate/EQ/Comp encendido y apagado, solo y nombres de canal leídos de la consola. La WING aún no se ha probado con una consola física.
 
+PRISMA MIX v0.8 — procesamiento en la consola
+- Ganancia, +48 V, polaridad, filtro, gate, compresor, EQ, Main LR, DCA y grupos de mute se leen y se cambian en la consola (X32, XR18; WING casi todo).
+- Perillas tipo Ableton (arrastra, rueda del mouse, doble clic = valor inicial); envíos como faders; DCA con botones numerados.
+- Fuente IN / USB por canal (XR18 y WING), RTA real de X32 y XR18, retornos y envíos de efectos, 45 presets por instrumento.
+- Menú según la consola: la XR18 muestra 4 DCA y oculta lo que no tiene.
+
 PRISMA MIX v0.7 — consola grafito
 - Nueva mezcla: 16 canales a la vista en iPad horizontal y laptop (8 en vertical), Master fijo, franja con todos los canales, escenas en la barra superior y secciones abajo.
 - Búsqueda automática de WING, X32 y XR18 en la red (Mac y Windows).

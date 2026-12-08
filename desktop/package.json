@@ -1,6 +1,6 @@
 {
   "name": "prisma-mix",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Mezclador para Behringer X32, WING y XR18",
   "author": "PRISMA MIX",
   "main": "main.cjs",
