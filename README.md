@@ -3,6 +3,12 @@
 
 Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real: faders, mutes, paneo, envíos a buses (perillas y Monitores), Gate/EQ/Comp encendido y apagado, solo y nombres de canal leídos de la consola. La WING aún no se ha probado con una consola física.
 
+PRISMA MIX v0.9 — auto-gain
+- Auto-gain para la estructura de ganancia: el pico de cada canal no pasa de −18 dBFS (o el valor que elijas).
+- "Ajustar una vez" (escucha 8 s) o "Seguimiento continuo" (baja enseguida si un pico pasa; sube máximo 1 dB cada 4 s; nunca más de 12 dB desde donde empezó).
+- "Compensar con el fader": cada cambio de ganancia mueve el fader al revés para que la mezcla no cambie.
+- Excluye canales por USB y los que elijas; deja quietos los canales que no responden al cambio.
+
 PRISMA MIX v0.8 — procesamiento en la consola
 - Ganancia, +48 V, polaridad, filtro, gate, compresor, EQ, Main LR, DCA y grupos de mute se leen y se cambian en la consola (X32, XR18; WING casi todo).
 - Perillas tipo Ableton (arrastra, rueda del mouse, doble clic = valor inicial); envíos como faders; DCA con botones numerados.
