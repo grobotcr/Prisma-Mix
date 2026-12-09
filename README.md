@@ -1,7 +1,11 @@
 # PRISMA MIX
 **Descargar:** en Releases (columna derecha de GitHub) baja `PRISMA-MIX-Windows.exe` o `PRISMA-MIX-Mac-arm64.zip` / `-x64.zip` y ábrelo. No se instala nada más: todo va incluido. Para el iPad o el celular, abre Ajustes en la app de la computadora y usa la dirección de "IPAD Y CELULARES" en Safari o Chrome (misma red Wi-Fi).
 
-Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real en X32 y XR18: mezcla, canal completo (ganancia, gate, compresor, EQ, envíos, DCA, grupos), efectos, EQ y compresor de salidas, escenas de la consola, RTA, nombres y colores. En la WING: mezcla, canal casi completo, DCA y nombres; efectos, salidas y escenas de la WING se guardan en la app por ahora. La WING aún no se ha probado con una consola física.
+Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real en X32 y XR18: mezcla, canal completo (ganancia, gate, compresor, EQ, envíos, DCA, grupos), efectos, EQ y compresor de salidas, escenas de la consola, RTA, nombres y colores. En la WING: lo mismo (incluye DCA y grupos de mute por etiquetas, efectos premium FX 1–4 y recorrer las escenas del show abierto); guardar escenas y el RTA se hacen en la consola. La WING aún no se ha probado con una consola física.
+
+PRISMA MIX v1.1 — WING completa e iPad
+- WING: modo y ratio del compresor, modo del gate (incluye Ducker), DCA y grupos de mute (etiquetas #D/#M), EQ y compresor de buses, Main y matrices, matrices con envíos, grupos de mute, talkback A/B, efectos premium (25 modelos con sus parámetros) y escena anterior/siguiente del show abierto. Rutas según "WING Remote Protocols" de Patrick-Gilles Maillot.
+- App del iPad: ahora se compila automáticamente en GitHub y se publica sin firmar (PRISMA-MIX-unsigned.ipa).
 
 PRISMA MIX v1.0 — todo en la consola
 - Escenas de la consola: lista, cargar y guardar (X32: 100 escenas; XR18: 64 snapshots). Al cargar, la app vuelve a leer todo.

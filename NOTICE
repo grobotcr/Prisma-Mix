@@ -3,3 +3,8 @@ PRISMA MIX
 dist/fxdefs.js contains effect type and parameter definitions derived from
 magical-mixers (https://www.npmjs.com/package/magical-mixers), Copyright Matías Barrios,
 licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+
+dist/wingfx.js and the WING OSC paths used for processing, outputs, mute groups, talkback,
+matrices, tags and show control follow "WING Remote Protocols" (V3.0.5) by Patrick-Gilles
+Maillot (https://sites.google.com/site/patrickmaillot/wing) and the WING property map
+published with libwing (MIT License).

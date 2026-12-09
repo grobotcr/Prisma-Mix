@@ -1,4 +1,8 @@
-# PRISMA MIX iOS — fuente experimental 0.5
+# PRISMA MIX iOS — 1.1
+
+Cada versión se compila automáticamente en GitHub (Xcode en macOS) y se publica en Releases como `PRISMA-MIX-unsigned.ipa`. Para instalarla en tu iPad hay que firmarla con tu cuenta de Apple (Sideloadly o AltStore con cuenta gratuita, o Xcode). La app tiene las mismas funciones que la versión de computadora, pero todavía no se ha probado en un iPad físico.
+
+## Notas de la versión 0.5 (históricas)
 
 Destino: iPad mini 3, iOS 12.5.7 (arm64); también interfaz universal de iPhone. No compilado ni probado en dispositivo. Este ZIP es código fuente, NO una IPA instalable.
 

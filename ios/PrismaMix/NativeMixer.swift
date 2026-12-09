@@ -128,19 +128,36 @@ private func wingMeters(_ data: Data) -> [Any]? {
 // ---- Channel processing, DCA, FX returns: native console paths (same families as bridge.mjs) ----
 private let x32Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|[12]\d|3[0-2])/(preamp/(trim|invert|hpon|hpf)|delay/(on|time)|gate/(on|mode|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/st|grp/(dca|mute)|config/(color|name))|/headamp/(0[0-9]\d|1[01]\d|12[0-7])/(gain|phantom)|/-ha/(0\d|[12]\d|3[01])/index|/dca/[1-8]/(fader|on)|/fxrtn/0[1-8]/mix/(fader|on)|/fx/[1-4]/(type|par/\d\d|source/(l|r))|/config/mute/[1-6]|/-stat/talk/(A|B)|/mtx/0[1-6]/mix/(fader|on)|/(bus/(0[1-9]|1[0-6])|main/st)/mix/0[1-6]/level|/config/routing/IN/(1-8|9-16|17-24|25-32)|/-prefs/rta/(source|pos)|/-stat/selidx|(/(bus/(0[1-9]|1[0-6])|main/st|mtx/0[1-6])/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
 private let xr18Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|1[0-6])/(preamp/(invert|hpon|hpf|rtnsw)|gate/(on|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/lr|mix/(0[7-9]|10)/level|grp/(dca|mute)|config/(color|name))|/headamp/(0[1-9]|1[0-6])/(gain|phantom)|/dca/[1-4]/(fader|on)|/rtn/[1-4]/mix/(fader|on)|/fx/[1-4]/(type|par/\d\d)|/fxsend/[1-4]/mix/(fader|on)|/config/mute/[1-4]|/-stat/rta/(source|pos)|/-stat/selidx|(/(bus/[1-6]|lr)/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
-private let wingParam = try! NSRegularExpression(pattern: #"^(/ch/([1-9]|[1-3]\d|40)/(in/set/(\$g|\$vph|trim|inv|dlyon|dly)|in/conn/grp|flt/(lc|lcf)|gate/(on|thr|range|att|hld|rel)|dyn/(on|thr|knee|att|hld|rel|gain)|eq/(on|[1-4][gfq])|main/1/on|name)|/dca/([1-9]|1[0-6])/(fdr|mute))$"#)
+private let wingParam = try! NSRegularExpression(pattern: #"^(/ch/([1-9]|[1-3]\d|40)/(in/set/(\$g|\$vph|trim|inv|dlyon|dly)|in/conn/grp|flt/(lc|lcf)|gate/(on|mdl|thr|range|att|hld|rel|ratio)|dyn/(on|mdl|thr|ratio|knee|det|att|hld|rel|gain)|eq/(on|[1-4][gfq])|main/1/on|name|tags)|/dca/([1-9]|1[0-6])/(fdr|mute)|/(bus/([1-9]|1[0-6])|main/1|mtx/[1-8])/(eq/(on|[1-6][gfq])|dyn/(on|mdl|thr|ratio|knee|det|att|hld|rel|gain))|/mtx/[1-8]/(fdr|mute)|/(bus/([1-9]|1[0-6])|main/1)/send/MX[1-8]/lvl|/mgrp/[1-8]/mute|/cfg/talk/(A|B)/\$on|/fx/[1-8]/(mdl|fxmix|[a-z][a-z0-9]{0,7})|/\$ctl/lib/(\$action|\$active|\$actidx))$"#)
+private let wingStr = try! NSRegularExpression(pattern: #"(/in/conn/grp|/name|/tags|/gate/(mdl|ratio)|/dyn/(mdl|det)|/ch/\d+/dyn/ratio|/fx/\d/mdl|/\$ctl/lib/\$(action|active))$"#)
+private let wingLists: [(NSRegularExpression, [String])] = [
+    (try! NSRegularExpression(pattern: #"/ch/\d+/dyn/ratio$"#), ["1.1","1.2","1.3","1.5","1.7","2.0","2.5","3.0","3.5","4.0","5.0","6.0","8.0","10","20","50","100"]),
+    (try! NSRegularExpression(pattern: #"/gate/ratio$"#), ["1:1.5","1:2","1:3","1:4","GATE"]),
+    (try! NSRegularExpression(pattern: #"/gate/mdl$"#), ["GATE","DUCK"]),
+    (try! NSRegularExpression(pattern: #"/dyn/mdl$"#), ["COMP","EXP"]),
+    (try! NSRegularExpression(pattern: #"/dyn/det$"#), ["PEAK","RMS"]),
+    (try! NSRegularExpression(pattern: #"/in/conn/grp$"#), ["LCL","USB"]),
+    (try! NSRegularExpression(pattern: #"/\$ctl/lib/\$action$"#), ["IDLE","GOPREV","GONEXT","GO","PREV","NEXT"])
+]
 private func matches(_ r: NSRegularExpression, _ s: String) -> Bool { r.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
 private func isParam(_ model: String, _ path: String) -> Bool { matches(model == "WING" ? wingParam : model == "XR18" ? xr18Param : x32Param, path) }
 private func paramValueOK(_ model: String, _ path: String, _ type: String, _ value: Any?) -> Bool {
     guard isParam(model, path) else { return false }
     if type == "s" {
         guard let v = value as? String else { return false }
-        if model == "WING" && path.hasSuffix("/in/conn/grp") { return v == "LCL" || v == "USB" }
+        let printable = v.unicodeScalars.allSatisfy { ($0.value >= 0x20 && $0.value <= 0x7e) || ($0.value >= 0xa0 && $0.value <= 0xff) }
+        if model == "WING" {
+            if let list = wingLists.first(where: { matches($0.0, path) }) { return list.1.contains(v) }
+            if path.hasSuffix("/tags") { return v.count <= 80 && printable }
+            if path.hasSuffix("/name") { return v.count <= 16 && printable }
+            if path.hasPrefix("/fx/") { return !v.isEmpty && v.count <= 16 && v.unicodeScalars.allSatisfy { $0.value >= 0x20 && $0.value <= 0x7e } }
+            return false
+        }
         guard path.hasSuffix("/name") else { return false }
-        return v.count <= (model == "X32" ? 12 : 16) && v.unicodeScalars.allSatisfy { ($0.value >= 0x20 && $0.value <= 0x7e) || ($0.value >= 0xa0 && $0.value <= 0xff) }
+        return v.count <= (model == "X32" ? 12 : 16) && printable
     }
     guard let v = value as? Double, v.isFinite else { return false }
-    if model == "WING" { return type == "f" ? (v >= -150 && v <= 20000) : (type == "i" && v.rounded() == v && v >= 0 && v <= 5) }
+    if model == "WING" { return type == "f" ? (v >= -150 && v <= 20000) : (type == "i" && v.rounded() == v && v >= 0 && v <= 16384) }
     return type == "f" ? (v >= 0 && v <= 1) : (type == "i" && v.rounded() == v && v >= 0 && v <= 255)
 }
 private let scenePath = try! NSRegularExpression(pattern: #"^(/-show/showfile/scene/\d{3}/(name|hasdata)|/-snap/\d\d/name)$"#)
@@ -415,7 +432,7 @@ final class NativeMixer {
                 if self.isWing {
                     // ",sff"/",sfi": the third item is the value; a bare ",f"/",i" also counts.
                     if self.wing[d.address] == nil, isParam("WING", d.address) {
-                        if d.address.hasSuffix("/in/conn/grp") || d.address.hasSuffix("/name") { if let t = d.strings.first { self.values[d.address] = String(t.prefix(16)); self.lastSeen = Date() } }
+                        if matches(wingStr, d.address) || d.types == "s" { if let t = d.strings.first { self.values[d.address] = String(t.prefix(256)); self.lastSeen = Date() } }
                         else if let v: Double = d.numbers.count >= 2 ? Optional(d.numbers[1]) : d.numbers.first, v.isFinite { self.values[d.address] = v; self.lastSeen = Date() }
                     } else if let w = self.wing[d.address] {
                         if w.kind == "name" {
