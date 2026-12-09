@@ -210,3 +210,14 @@ main>.intro{display:none!important}main>#content{padding-top:12px}
 .ag-list div{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr 1fr;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid #232327}
 .ag-list span{font:12px 'JetBrains Mono',ui-monospace,monospace;color:#c9ccd3}
 #modal .card-label{margin:14px 0 6px}#modal .btn-row{margin-top:10px}.ag-list div{grid-template-columns:minmax(0,1.2fr) 1fr 1.3fr}
+/* 1.0 · consola */
+.fx-types{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.fx-types button{padding:8px 12px;font-size:13px}.fx-types button.on{background:var(--accent,#b89aff);color:#111;border-color:transparent}
+.fx-params{margin-top:14px}.fx-knobs{display:flex;flex-wrap:wrap;gap:6px}.fx-opt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.fx-opt label{min-width:120px;color:#9a9ea8;font-size:13px}
+#modal details summary{cursor:pointer;margin:12px 0 8px;font-weight:600}
+.bands6{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.route-row{display:grid;grid-template-columns:110px minmax(180px,260px) 1fr;gap:12px;align-items:center}.route-row select{width:100%}.route-row small{color:#9a9ea8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.talk-dev{margin-bottom:16px}.on-btn.talk.on{background:#e3b341;color:#111}
+.con-scenes{display:grid;gap:10px;margin-bottom:26px}.con-scenes .scene-item{margin:0}
+@media (max-width:700px){.route-row{grid-template-columns:1fr}}
+.route-grid{display:grid;gap:10px;max-width:980px}.route-row{background:var(--panel,#16161a);border:1px solid #ffffff12;border-radius:12px;padding:10px 12px}
+@media (min-width:1100px){.bands6{grid-template-columns:repeat(3,1fr)}}

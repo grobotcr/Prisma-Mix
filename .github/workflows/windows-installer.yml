@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test.mjs studio.test.mjs
+      - run: node --test test.mjs studio.test.mjs console.test.mjs
       - run: python -m pip install numpy scipy sounddevice pyinstaller
       - run: python -m PyInstaller --noconfirm --onedir --name measurement --distpath build --workpath temp/packs --collect-all _sounddevice_data windows/medir.py
       - name: Verify embedded engine
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test.mjs studio.test.mjs
+      - run: node --test test.mjs studio.test.mjs console.test.mjs
       - run: npm install --no-audit --no-fund
         working-directory: desktop
       - run: npx electron-builder --mac --publish never
@@ -53,8 +53,21 @@ jobs:
           name: PRISMA-MIX-Mac
           path: desktop/dist/PRISMA-MIX-Mac-*.zip
           if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar interfaz del iPad
+        run: python3 ios/prepare.py
+      - name: Compilar app del iPad (sin firmar)
+        run: bash ios/build-unsigned.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PRISMA-MIX-iPad
+          path: ios/build/PRISMA-MIX-unsigned.ipa
+          if-no-files-found: error
   release:
-    needs: [windows, mac]
+    needs: [windows, mac, ios]
     if: always() && github.ref == 'refs/heads/main' && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -68,5 +81,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          tag="v1.0-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          shopt -s nullglob; gh release create "$tag" PRISMA-MIX-Windows.exe PRISMA-MIX-Mac-*.zip --repo "$REPO" --target "$GITHUB_SHA" --latest --title "PRISMA MIX 1.0 · Windows y Mac" --notes "$(printf 'Descarga y abre. No necesita instalar nada más (Node incluido).\n\n- Windows: PRISMA-MIX-Windows.exe (sin instalación). Si aparece SmartScreen: Más información → Ejecutar de todas formas. Permite el acceso a redes privadas para usarla desde iPad.\n- Mac con chip Apple: PRISMA-MIX-Mac-arm64.zip · Mac Intel: PRISMA-MIX-Mac-x64.zip. Descomprime, clic derecho → Abrir la primera vez (o Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente).\n\nConsolas: X32 / X32 Rack, WING / WING Rack y XR18. WING aún sin prueba física.')"
+          tag="v1.0.1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          shopt -s nullglob; gh release create "$tag" PRISMA-MIX-Windows.exe PRISMA-MIX-Mac-*.zip PRISMA-MIX-unsigned.ipa --repo "$REPO" --target "$GITHUB_SHA" --latest --title "PRISMA MIX 1.0.1" --notes "$(printf 'Descarga y abre. No necesita instalar nada más (Node incluido).\n\n- Windows: PRISMA-MIX-Windows.exe (sin instalación). Si aparece SmartScreen: Más información → Ejecutar de todas formas. Permite el acceso a redes privadas para usarla desde iPad.\n- Mac con chip Apple: PRISMA-MIX-Mac-arm64.zip · Mac Intel: PRISMA-MIX-Mac-x64.zip. Descomprime, clic derecho → Abrir la primera vez (o Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente).\n- iPad: PRISMA-MIX-unsigned.ipa (sin firmar; se instala firmándola con tu cuenta de Apple, por ejemplo con Sideloadly o AltStore). Sin la app, el iPad funciona abriendo en Safari la dirección que muestra la app de la computadora.\n\nConsolas: X32 / X32 Rack, WING / WING Rack y XR18. WING aún sin prueba física.')"

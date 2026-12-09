@@ -3,3 +3,4 @@ desktop/dist/
 desktop/package-lock.json
 build/
 temp/
+ios/build/
