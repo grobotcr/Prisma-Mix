@@ -3,6 +3,12 @@
 
 Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real en X32 y XR18: mezcla, canal completo (ganancia, gate, compresor, EQ, envíos, DCA, grupos), efectos, EQ y compresor de salidas, escenas de la consola, RTA, nombres y colores. En la WING: lo mismo (incluye DCA y grupos de mute por etiquetas, efectos premium FX 1–4 y recorrer las escenas del show abierto); guardar escenas y el RTA se hacen en la consola. La WING aún no se ha probado con una consola física.
 
+PRISMA MIX v1.2 — mejoras
+- DCA: faders del mismo tamaño que en Mezcla y, al lado, la lista de canales de cada DCA para quitar (×) o agregar canales ahí mismo; el nombre del DCA se edita en la misma tarjeta.
+- Barra de escenas de arriba: con la consola conectada muestra y carga las escenas de la consola (X32/XR18) o recorre el show de la WING.
+- X32: efectos de inserción FX 5–8 (EQ gráfico, TruEQ, de-esser, compresores, enhancer, amplificadores…) e inserto por canal (Canal → Entrada); FX 1–4 tienen ahora los 61 tipos.
+- WING: bandas de graves y agudos del EQ de canal (además de las 4 medias).
+
 PRISMA MIX v1.1 — WING completa e iPad
 - WING: modo y ratio del compresor, modo del gate (incluye Ducker), DCA y grupos de mute (etiquetas #D/#M), EQ y compresor de buses, Main y matrices, matrices con envíos, grupos de mute, talkback A/B, efectos premium (25 modelos con sus parámetros) y escena anterior/siguiente del show abierto. Rutas según "WING Remote Protocols" de Patrick-Gilles Maillot.
 - App del iPad: ahora se compila automáticamente en GitHub y se publica sin firmar (PRISMA-MIX-unsigned.ipa).

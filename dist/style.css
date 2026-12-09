@@ -221,3 +221,16 @@ main>.intro{display:none!important}main>#content{padding-top:12px}
 @media (max-width:700px){.route-row{grid-template-columns:1fr}}
 .route-grid{display:grid;gap:10px;max-width:980px}.route-row{background:var(--panel,#16161a);border:1px solid #ffffff12;border-radius:12px;padding:10px 12px}
 @media (min-width:1100px){.bands6{grid-template-columns:repeat(3,1fr)}}
+/* DCA: tiras del tamaño de Mezcla + lista de canales */
+.dca-page{display:flex;gap:14px;align-items:stretch;height:calc(100vh - 250px);min-height:380px}
+.dca-strips{display:flex;gap:3px;flex:0 1 auto;min-width:0;overflow-x:auto}
+.dca-strip.send-strip{flex:0 0 70px;width:70px;height:100%;min-height:0}
+.dca-list{flex:1 0 300px;min-width:300px;overflow-y:auto;display:grid;gap:10px;align-content:start;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding-right:4px}
+.dca-list>.card-label{grid-column:1/-1;margin:0}
+.dca-card{background:#141416;border:1px solid #232327;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.dca-card-h{display:flex;align-items:center;gap:8px}.dca-card-h input{flex:1;min-width:0;font-weight:600}.dca-card-h small{color:#8b909c;white-space:nowrap}
+.dca-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dca-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 4px 3px 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,#1b1b1f);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);font-size:12px}
+.dca-chip button{min-height:22px;width:22px;padding:0;border-radius:50%;font-size:14px;line-height:1}
+.dca-card select{width:100%}
+@media(max-width:760px){.dca-page{flex-direction:column;height:auto}.dca-strips{height:340px}.dca-list{min-width:0}}
