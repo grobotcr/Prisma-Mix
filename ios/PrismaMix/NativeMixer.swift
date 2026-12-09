@@ -10,7 +10,7 @@ private func packet(_ address: String, _ value: Double? = nil, _ type: String = 
     var data = oscString(address)
     if let value = value {
         data.append(oscString("," + type))
-        let bits = type == "i" ? UInt32(value) : Float(value).bitPattern
+        let bits = type == "i" ? UInt32(bitPattern: Int32(value)) : Float(value).bitPattern
         data.append(contentsOf: [UInt8((bits >> 24) & 255), UInt8((bits >> 16) & 255), UInt8((bits >> 8) & 255), UInt8(bits & 255)])
     }; return data
 }
@@ -126,17 +126,34 @@ private func wingMeters(_ data: Data) -> [Any]? {
 }
 
 // ---- Channel processing, DCA, FX returns: native console paths (same families as bridge.mjs) ----
-private let x32Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|[12]\d|3[0-2])/(preamp/(trim|invert|hpon|hpf)|delay/(on|time)|gate/(on|mode|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/st|grp/(dca|mute))|/headamp/(0[0-2]\d|03[01])/(gain|phantom)|/dca/[1-8]/(fader|on)|/fxrtn/0[1-8]/mix/(fader|on)|/-stat/selidx)$"#)
-private let xr18Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|1[0-6])/(preamp/(invert|hpon|hpf|rtnsw)|gate/(on|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/lr|mix/(0[7-9]|10)/level|grp/(dca|mute))|/headamp/(0[1-9]|1[0-6])/(gain|phantom)|/dca/[1-4]/(fader|on)|/rtn/[1-4]/mix/(fader|on)|/-stat/selidx)$"#)
-private let wingParam = try! NSRegularExpression(pattern: #"^(/ch/([1-9]|[1-3]\d|40)/(in/set/(\$g|\$vph|trim|inv|dlyon|dly)|in/conn/grp|flt/(lc|lcf)|gate/(on|thr|range|att|hld|rel)|dyn/(on|thr|knee|att|hld|rel|gain)|eq/(on|[1-4][gfq])|main/1/on)|/dca/([1-9]|1[0-6])/(fdr|mute))$"#)
+private let x32Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|[12]\d|3[0-2])/(preamp/(trim|invert|hpon|hpf)|delay/(on|time)|gate/(on|mode|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/st|grp/(dca|mute)|config/(color|name))|/headamp/(0[0-9]\d|1[01]\d|12[0-7])/(gain|phantom)|/-ha/(0\d|[12]\d|3[01])/index|/dca/[1-8]/(fader|on)|/fxrtn/0[1-8]/mix/(fader|on)|/fx/[1-4]/(type|par/\d\d|source/(l|r))|/config/mute/[1-6]|/-stat/talk/(A|B)|/mtx/0[1-6]/mix/(fader|on)|/(bus/(0[1-9]|1[0-6])|main/st)/mix/0[1-6]/level|/config/routing/IN/(1-8|9-16|17-24|25-32)|/-prefs/rta/(source|pos)|/-stat/selidx|(/(bus/(0[1-9]|1[0-6])|main/st|mtx/0[1-6])/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
+private let xr18Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|1[0-6])/(preamp/(invert|hpon|hpf|rtnsw)|gate/(on|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/lr|mix/(0[7-9]|10)/level|grp/(dca|mute)|config/(color|name))|/headamp/(0[1-9]|1[0-6])/(gain|phantom)|/dca/[1-4]/(fader|on)|/rtn/[1-4]/mix/(fader|on)|/fx/[1-4]/(type|par/\d\d)|/fxsend/[1-4]/mix/(fader|on)|/config/mute/[1-4]|/-stat/rta/(source|pos)|/-stat/selidx|(/(bus/[1-6]|lr)/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
+private let wingParam = try! NSRegularExpression(pattern: #"^(/ch/([1-9]|[1-3]\d|40)/(in/set/(\$g|\$vph|trim|inv|dlyon|dly)|in/conn/grp|flt/(lc|lcf)|gate/(on|thr|range|att|hld|rel)|dyn/(on|thr|knee|att|hld|rel|gain)|eq/(on|[1-4][gfq])|main/1/on|name)|/dca/([1-9]|1[0-6])/(fdr|mute))$"#)
 private func matches(_ r: NSRegularExpression, _ s: String) -> Bool { r.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
 private func isParam(_ model: String, _ path: String) -> Bool { matches(model == "WING" ? wingParam : model == "XR18" ? xr18Param : x32Param, path) }
 private func paramValueOK(_ model: String, _ path: String, _ type: String, _ value: Any?) -> Bool {
     guard isParam(model, path) else { return false }
-    if type == "s" { guard model == "WING", path.hasSuffix("/in/conn/grp"), let v = value as? String else { return false }; return v == "LCL" || v == "USB" }
+    if type == "s" {
+        guard let v = value as? String else { return false }
+        if model == "WING" && path.hasSuffix("/in/conn/grp") { return v == "LCL" || v == "USB" }
+        guard path.hasSuffix("/name") else { return false }
+        return v.count <= (model == "X32" ? 12 : 16) && v.unicodeScalars.allSatisfy { ($0.value >= 0x20 && $0.value <= 0x7e) || ($0.value >= 0xa0 && $0.value <= 0xff) }
+    }
     guard let v = value as? Double, v.isFinite else { return false }
     if model == "WING" { return type == "f" ? (v >= -150 && v <= 20000) : (type == "i" && v.rounded() == v && v >= 0 && v <= 5) }
     return type == "f" ? (v >= 0 && v <= 1) : (type == "i" && v.rounded() == v && v >= 0 && v <= 255)
+}
+private let scenePath = try! NSRegularExpression(pattern: #"^(/-show/showfile/scene/\d{3}/(name|hasdata)|/-snap/\d\d/name)$"#)
+private enum OscArg { case i(Int32), s(String) }
+private func argsPacket(_ address: String, _ args: [OscArg]) -> Data {
+    var data = oscString(address), tags = ",", body = Data()
+    for a in args {
+        switch a {
+        case .i(let v): tags += "i"; let b = UInt32(bitPattern: v); body.append(contentsOf: [UInt8(b >> 24), UInt8((b >> 16) & 255), UInt8((b >> 8) & 255), UInt8(b & 255)])
+        case .s(let v): tags += "s"; body.append(oscString(v))
+        }
+    }
+    data.append(oscString(tags)); data.append(body); return data
 }
 private func stringPacket(_ address: String, _ value: String) -> Data { var d = oscString(address); d.append(oscString(",s")); d.append(oscString(value)); return d }
 
@@ -196,6 +213,7 @@ final class NativeMixer {
             let ch: [Any] = fresh ? meterCh : []
             let main: Any = fresh ? (meterMain.map { $0 as Any } ?? NSNull()) : NSNull()
             reply(.success(["ch": ch, "main": main]))
+        case "scene": scene(data, reply)
         case "disconnect": stop(); reply(.success(["ok": true]))
         case "connect":
             guard connectReply == nil else { reply(.failure(failure("Conexión en curso"))); return }
@@ -230,6 +248,45 @@ final class NativeMixer {
             reply(.success(["sent": batch.count]))
         default: reply(.failure(failure("Operación no disponible")))
         }
+    }
+    // Console scenes: X32 100 scenes (/-action/goscene, "/save scene N name note"), XR18 64 snapshots (/-snap/...).
+    private func scene(_ data: [String: Any], _ reply: @escaping Reply) {
+        guard model == "X32" || model == "XR18" else { reply(.failure(failure("Esta consola no admite escenas desde la app"))); return }
+        guard connected else { reply(.failure(failure("La consola no responde"))); return }
+        let op = data["op"] as? String ?? "", token = generation, xr = model == "XR18"
+        if op == "list" {
+            let paths: [String] = xr ? (1...64).map { String(format: "/-snap/%02d/name", $0) } : (0..<100).flatMap { [String(format: "/-show/showfile/scene/%03d/name", $0), String(format: "/-show/showfile/scene/%03d/hasdata", $0)] }
+            for (i, p) in paths.enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i / 100) * 0.04) { [weak self] in if self?.generation == token { self?.transmit(packet(p)) } } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 + Double(paths.count / 100) * 0.04) { [weak self] in
+                guard let self = self, self.generation == token else { reply(.failure(failure("Conexión cambiada"))); return }
+                var list: [[String: Any]] = []
+                if xr { for n in 1...64 { list.append(["n": n, "name": self.values[String(format: "/-snap/%02d/name", n)] as? String ?? ""]) } }
+                else { for n in 0..<100 { let has = (self.values[String(format: "/-show/showfile/scene/%03d/hasdata", n)] as? Double) ?? 0; list.append(["n": n, "name": self.values[String(format: "/-show/showfile/scene/%03d/name", n)] as? String ?? "", "has": has > 0]) } }
+                reply(.success(["scenes": list]))
+            }
+            return
+        }
+        guard let nd = data["n"] as? Double, nd.rounded() == nd else { reply(.failure(failure("Número de escena inválido"))); return }
+        let n = Int(nd)
+        guard xr ? (1...64).contains(n) : (0...99).contains(n) else { reply(.failure(failure("Número de escena inválido"))); return }
+        if op == "load" {
+            transmit(packet(xr ? "/-snap/load" : "/-action/goscene", Double(n), "i"))
+            let keys = allowed.keys.sorted()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                guard let self = self, self.generation == token else { return }
+                for (i, p) in keys.enumerated() { DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.003) { [weak self] in if self?.generation == token { self?.query(p) } } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(keys.count) * 0.003 + 0.3) { [weak self] in
+                    guard let self = self, self.generation == token else { return }
+                    reply(.success(["ok": true, "values": self.values]))
+                }
+            }
+            return
+        }
+        guard op == "save", let name = data["name"] as? String, !name.trimmingCharacters(in: .whitespaces).isEmpty, name.count <= 32,
+              name.unicodeScalars.allSatisfy({ ($0.value >= 0x20 && $0.value <= 0x7e) || ($0.value >= 0xa0 && $0.value <= 0xff) }) else { reply(.failure(failure("Nombre inválido"))); return }
+        if xr { transmit(stringPacket(String(format: "/-snap/%02d/name", n), name)); transmit(stringPacket("/-snap/name", name)); transmit(packet("/-snap/save", Double(n), "i")) }
+        else { transmit(argsPacket("/save", [.s("scene"), .i(Int32(n)), .s(name), .s("")])) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { reply(.success(["ok": true])) }
     }
     private func privateIP(_ ip: String) -> Bool {
         let parts = ip.split(separator: ".", omittingEmptySubsequences: false)
@@ -288,6 +345,7 @@ final class NativeMixer {
         transmit(packet(isWing ? "/*s" : "/xremote")); query((models[model]?.main ?? "/main/st/mix") + "/fader")
         if isWing { wingMeterKeep() } else {
             transmit(stringPacket("/meters", "/meters/1"))
+            if model == "X32" { transmit(stringPacket("/meters", "/meters/2")) }
             if Date().timeIntervalSince(rtaWanted) < 5 { rtaSub = Date(); transmit(stringPacket("/meters", rtaAddress)) }
         }
     }
@@ -342,16 +400,22 @@ final class NativeMixer {
                     let n = min(100, (m.payload.count - 4) / 2)
                     self.rtaBands = (0..<n).map { i in max(-128, Double(Int16(bitPattern: UInt16(m.payload[4 + i * 2]) | UInt16(m.payload[5 + i * 2]) << 8)) / 256) }
                     self.rtaAt = Date()
+                } else if m.address == "/meters/2" && self.model == "X32" {
+                    let b = m.payload
+                    if b.count >= 4 + 24 * 4 {
+                        func lin(_ i: Int) -> Any { let v = Double(Float(bitPattern: le32(b, 4 + i * 4))); if v > 1e-6 { return max(-90, 20 * log10(v)) }; return NSNull() }
+                        self.meterMain = [lin(22), lin(23)]
+                    }
                 } else if m.address == "/meters/1" {
                     if self.model == "XR18" { let x = xairMeters(m.payload); self.meterCh = x.ch; self.meterMain = x.main }
-                    else { self.meterCh = x32Meters(m.payload); self.meterMain = nil }
+                    else { self.meterCh = x32Meters(m.payload) }
                     self.meterAt = Date()
                 }
             } else if let data = data, let d = decode(data) {
                 if self.isWing {
                     // ",sff"/",sfi": the third item is the value; a bare ",f"/",i" also counts.
                     if self.wing[d.address] == nil, isParam("WING", d.address) {
-                        if d.address.hasSuffix("/in/conn/grp") { if let t = d.strings.first { self.values[d.address] = t; self.lastSeen = Date() } }
+                        if d.address.hasSuffix("/in/conn/grp") || d.address.hasSuffix("/name") { if let t = d.strings.first { self.values[d.address] = String(t.prefix(16)); self.lastSeen = Date() } }
                         else if let v: Double = d.numbers.count >= 2 ? Optional(d.numbers[1]) : d.numbers.first, v.isFinite { self.values[d.address] = v; self.lastSeen = Date() }
                     } else if let w = self.wing[d.address] {
                         if w.kind == "name" {
@@ -360,6 +424,8 @@ final class NativeMixer {
                             self.values[w.path] = fromWing(w.kind, v); self.lastSeen = Date()
                         }
                     }
+                } else if matches(scenePath, d.address) {
+                    if let t = d.strings.first { self.values[d.address] = t } else if let v = d.numbers.first { self.values[d.address] = v }
                 } else if self.allowed[d.address] == nil, (d.types == "f" || d.types == "i"), isParam(self.model, d.address), let v = d.numbers.first, v.isFinite {
                     self.values[d.address] = v; self.lastSeen = Date()
                 } else if self.allowed[d.address] == "s", d.types == "s", let text = d.strings.first {

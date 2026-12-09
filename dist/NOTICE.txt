@@ -1,0 +1,5 @@
+PRISMA MIX
+
+dist/fxdefs.js contains effect type and parameter definitions derived from
+magical-mixers (https://www.npmjs.com/package/magical-mixers), Copyright Matías Barrios,
+licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).

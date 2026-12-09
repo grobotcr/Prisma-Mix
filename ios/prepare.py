@@ -3,11 +3,11 @@ import plistlib, shutil
 root=Path(__file__).resolve().parent
 web=root/'PrismaMix/Web'
 web.mkdir(parents=True,exist_ok=True)
-for name in ['index.html','style.css','app.js','studio.js','graphs.js','autoeq.js','compat.js','params.js','presets.js','autogain.js']:
+for name in ['index.html','style.css','app.js','studio.js','graphs.js','autoeq.js','compat.js','params.js','presets.js','autogain.js','fxdefs.js','console.js']:
  shutil.copyfile(root.parent/'dist'/name,web/name)
 p=web/'index.html';p.write_text(p.read_text().replace('</body>','<script src="native.js"></script></body>'))
 shutil.copyfile(root/'native.js',web/'native.js')
-info={'CFBundleDevelopmentRegion':'es','CFBundleDisplayName':'PRISMA MIX','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)','CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundlePackageType':'APPL','CFBundleShortVersionString':'0.9.0','CFBundleVersion':'9','LSRequiresIPhoneOS':True,'UILaunchStoryboardName':'LaunchScreen','UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],'UISupportedInterfaceOrientations~ipad':['UIInterfaceOrientationPortrait','UIInterfaceOrientationPortraitUpsideDown','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],'NSLocalNetworkUsageDescription':'PRISMA MIX necesita comunicarse con tu consola X32, WING o XR18 en la red Wi-Fi local.'}
+info={'CFBundleDevelopmentRegion':'es','CFBundleDisplayName':'PRISMA MIX','CFBundleExecutable':'$(EXECUTABLE_NAME)','CFBundleIdentifier':'$(PRODUCT_BUNDLE_IDENTIFIER)','CFBundleInfoDictionaryVersion':'6.0','CFBundleName':'$(PRODUCT_NAME)','CFBundlePackageType':'APPL','CFBundleShortVersionString':'1.0.0','CFBundleVersion':'10','LSRequiresIPhoneOS':True,'UILaunchStoryboardName':'LaunchScreen','UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],'UISupportedInterfaceOrientations~ipad':['UIInterfaceOrientationPortrait','UIInterfaceOrientationPortraitUpsideDown','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],'NSLocalNetworkUsageDescription':'PRISMA MIX necesita comunicarse con tu consola X32, WING o XR18 en la red Wi-Fi local.'}
 (root/'PrismaMix/Info.plist').write_bytes(plistlib.dumps(info))
 # Small, dependency-free Xcode project. Folder resource preserves Web paths.
 ids={k:f'{i:024X}' for i,k in enumerate(['project','main','products','target','product','sources','resources','frameworks','projectConfigs','targetConfigs','debugP','releaseP','debugT','releaseT','app','mixer','web','appBuild','mixerBuild','webBuild','launch','launchBuild'],1)}

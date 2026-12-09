@@ -1,7 +1,17 @@
 # PRISMA MIX
 **Descargar:** en Releases (columna derecha de GitHub) baja `PRISMA-MIX-Windows.exe` o `PRISMA-MIX-Mac-arm64.zip` / `-x64.zip` y ábrelo. No se instala nada más: todo va incluido. Para el iPad o el celular, abre Ajustes en la app de la computadora y usa la dirección de "IPAD Y CELULARES" en Safari o Chrome (misma red Wi-Fi).
 
-Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real: faders, mutes, paneo, envíos a buses (perillas y Monitores), Gate/EQ/Comp encendido y apagado, solo y nombres de canal leídos de la consola. La WING aún no se ha probado con una consola física.
+Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real en X32 y XR18: mezcla, canal completo (ganancia, gate, compresor, EQ, envíos, DCA, grupos), efectos, EQ y compresor de salidas, escenas de la consola, RTA, nombres y colores. En la WING: mezcla, canal casi completo, DCA y nombres; efectos, salidas y escenas de la WING se guardan en la app por ahora. La WING aún no se ha probado con una consola física.
+
+PRISMA MIX v1.0 — todo en la consola
+- Escenas de la consola: lista, cargar y guardar (X32: 100 escenas; XR18: 64 snapshots). Al cargar, la app vuelve a leer todo.
+- Efectos reales: elige el tipo (27 reverbs, delays, modulación y tono) y mueve sus parámetros con perillas; el bus que alimenta cada efecto (X32) y el envío maestro (XR18).
+- EQ de seis bandas y compresor de buses, Main LR y matrices (X32) y de buses y Main LR (XR18).
+- Grupos de mute, talkback A/B (X32), matrices con fader y envíos (X32), mapeo de entradas por bloques de 8 (X32, incluida la tarjeta USB/X-LIVE).
+- Nombre y color de cada canal se guardan en la consola (colores de la pantalla de la consola).
+- X32: la ganancia sigue al preamp asignado a cada canal; si el canal no tiene preamp se oculta y el auto-gain lo salta. Medidor real del Main LR.
+- Fuente del RTA elegida en la consola. App del iPad al mismo nivel.
+- Tipos y parámetros de efectos tomados de magical-mixers (Apache 2.0); ver NOTICE.
 
 PRISMA MIX v0.9 — auto-gain
 - Auto-gain para la estructura de ganancia: el pico de cada canal no pasa de −18 dBFS (o el valor que elijas).
