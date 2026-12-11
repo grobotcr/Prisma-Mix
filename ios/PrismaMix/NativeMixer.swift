@@ -126,10 +126,10 @@ private func wingMeters(_ data: Data) -> [Any]? {
 }
 
 // ---- Channel processing, DCA, FX returns: native console paths (same families as bridge.mjs) ----
-private let x32Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|[12]\d|3[0-2])/(preamp/(trim|invert|hpon|hpf)|delay/(on|time)|gate/(on|mode|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/st|grp/(dca|mute)|config/(color|name))|/headamp/(0[0-9]\d|1[01]\d|12[0-7])/(gain|phantom)|/-ha/(0\d|[12]\d|3[01])/index|/dca/[1-8]/(fader|on)|/fxrtn/0[1-8]/mix/(fader|on)|/fx/[1-4]/(type|par/\d\d|source/(l|r))|/config/mute/[1-6]|/-stat/talk/(A|B)|/mtx/0[1-6]/mix/(fader|on)|/(bus/(0[1-9]|1[0-6])|main/st)/mix/0[1-6]/level|/config/routing/IN/(1-8|9-16|17-24|25-32)|/-prefs/rta/(source|pos)|/-stat/selidx|(/(bus/(0[1-9]|1[0-6])|main/st|mtx/0[1-6])/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
-private let xr18Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|1[0-6])/(preamp/(invert|hpon|hpf|rtnsw)|gate/(on|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/lr|mix/(0[7-9]|10)/level|grp/(dca|mute)|config/(color|name))|/headamp/(0[1-9]|1[0-6])/(gain|phantom)|/dca/[1-4]/(fader|on)|/rtn/[1-4]/mix/(fader|on)|/fx/[1-4]/(type|par/\d\d)|/fxsend/[1-4]/mix/(fader|on)|/config/mute/[1-4]|/-stat/rta/(source|pos)|/-stat/selidx|(/(bus/[1-6]|lr)/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
-private let wingParam = try! NSRegularExpression(pattern: #"^(/ch/([1-9]|[1-3]\d|40)/(in/set/(\$g|\$vph|trim|inv|dlyon|dly)|in/conn/grp|flt/(lc|lcf)|gate/(on|mdl|thr|range|att|hld|rel|ratio)|dyn/(on|mdl|thr|ratio|knee|det|att|hld|rel|gain)|eq/(on|[1-4][gfq])|main/1/on|name|tags)|/dca/([1-9]|1[0-6])/(fdr|mute)|/(bus/([1-9]|1[0-6])|main/1|mtx/[1-8])/(eq/(on|[1-6][gfq])|dyn/(on|mdl|thr|ratio|knee|det|att|hld|rel|gain))|/mtx/[1-8]/(fdr|mute)|/(bus/([1-9]|1[0-6])|main/1)/send/MX[1-8]/lvl|/mgrp/[1-8]/mute|/cfg/talk/(A|B)/\$on|/fx/[1-8]/(mdl|fxmix|[a-z][a-z0-9]{0,7})|/\$ctl/lib/(\$action|\$active|\$actidx))$"#)
-private let wingStr = try! NSRegularExpression(pattern: #"(/in/conn/grp|/name|/tags|/gate/(mdl|ratio)|/dyn/(mdl|det)|/ch/\d+/dyn/ratio|/fx/\d/mdl|/\$ctl/lib/\$(action|active))$"#)
+private let x32Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|[12]\d|3[0-2])/(preamp/(trim|invert|hpon|hpf)|delay/(on|time)|gate/(on|mode|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/st|grp/(dca|mute)|config/(color|name)|insert/(on|pos|sel))|/headamp/(0[0-9]\d|1[01]\d|12[0-7])/(gain|phantom)|/-ha/(0\d|[12]\d|3[01])/index|/dca/[1-8]/(fader|on|config/(name|color))|/fxrtn/0[1-8]/mix/(fader|on)|/fx/[1-8]/(type|par/\d\d)|/fx/[1-4]/source/(l|r)|/config/mute/[1-6]|/-stat/talk/(A|B)|/mtx/0[1-6]/mix/(fader|on)|/(bus/(0[1-9]|1[0-6])|main/st)/mix/0[1-6]/level|/config/routing/IN/(1-8|9-16|17-24|25-32)|/-prefs/rta/(source|pos)|/-stat/selidx|(/(bus/(0[1-9]|1[0-6])|main/st|mtx/0[1-6])/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
+private let xr18Param = try! NSRegularExpression(pattern: #"^(/ch/(0[1-9]|1[0-6])/(preamp/(invert|hpon|hpf|rtnsw)|gate/(on|thr|range|attack|hold|release)|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release)|eq/(on|[1-4]/(type|f|g|q))|mix/lr|mix/(0[7-9]|10)/level|grp/(dca|mute)|config/(color|name))|/headamp/(0[1-9]|1[0-6])/(gain|phantom)|/dca/[1-4]/(fader|on|config/(name|color))|/rtn/[1-4]/mix/(fader|on)|/fx/[1-4]/(type|par/\d\d)|/fxsend/[1-4]/mix/(fader|on)|/config/mute/[1-4]|/-stat/rta/(source|pos)|/-stat/selidx|(/(bus/[1-6]|lr)/(eq/(on|[1-6]/(type|f|g|q))|dyn/(on|mode|det|thr|ratio|knee|mgain|attack|hold|release))))$"#)
+private let wingParam = try! NSRegularExpression(pattern: #"^(/ch/([1-9]|[1-3]\d|40)/(in/set/(\$g|\$vph|trim|inv|dlyon|dly)|in/conn/grp|flt/(lc|lcf)|gate/(on|mdl|thr|range|att|hld|rel|ratio)|dyn/(on|mdl|thr|ratio|knee|det|att|hld|rel|gain)|eq/(on|[1-4lh][gfq]|leq|heq)|main/1/on|name|tags|col)|/dca/([1-9]|1[0-6])/(fdr|mute|name|col)|/(bus/([1-9]|1[0-6])|main/1|mtx/[1-8])/(eq/(on|[1-6][gfq])|dyn/(on|mdl|thr|ratio|knee|det|att|hld|rel|gain))|/mtx/[1-8]/(fdr|mute)|/(bus/([1-9]|1[0-6])|main/1)/send/MX[1-8]/lvl|/mgrp/[1-8]/mute|/cfg/talk/(A|B)/\$on|/fx/[1-8]/(mdl|fxmix|[a-z][a-z0-9]{0,7})|/\$ctl/lib/(\$action|\$active|\$actidx))$"#)
+private let wingStr = try! NSRegularExpression(pattern: #"(/in/conn/grp|/eq/[lh]eq|/name|/tags|/gate/(mdl|ratio)|/dyn/(mdl|det)|/ch/\d+/dyn/ratio|/fx/\d/mdl|/\$ctl/lib/\$(action|active))$"#)
 private let wingLists: [(NSRegularExpression, [String])] = [
     (try! NSRegularExpression(pattern: #"/ch/\d+/dyn/ratio$"#), ["1.1","1.2","1.3","1.5","1.7","2.0","2.5","3.0","3.5","4.0","5.0","6.0","8.0","10","20","50","100"]),
     (try! NSRegularExpression(pattern: #"/gate/ratio$"#), ["1:1.5","1:2","1:3","1:4","GATE"]),
@@ -137,6 +137,7 @@ private let wingLists: [(NSRegularExpression, [String])] = [
     (try! NSRegularExpression(pattern: #"/dyn/mdl$"#), ["COMP","EXP"]),
     (try! NSRegularExpression(pattern: #"/dyn/det$"#), ["PEAK","RMS"]),
     (try! NSRegularExpression(pattern: #"/in/conn/grp$"#), ["LCL","USB"]),
+    (try! NSRegularExpression(pattern: #"/ch/\d+/eq/[lh]eq$"#), ["PEQ","SHV"]),
     (try! NSRegularExpression(pattern: #"/\$ctl/lib/\$action$"#), ["IDLE","GOPREV","GONEXT","GO","PREV","NEXT"])
 ]
 private func matches(_ r: NSRegularExpression, _ s: String) -> Bool { r.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil }
@@ -297,6 +298,12 @@ final class NativeMixer {
                     reply(.success(["ok": true, "values": self.values]))
                 }
             }
+            return
+        }
+        if op == "delete" {
+            if xr { transmit(packet("/-snap/delete", Double(n), "i")); values[String(format: "/-snap/%02d/name", n)] = "" }
+            else { transmit(argsPacket("/delete", [.s("scene"), .i(Int32(n))])); values[String(format: "/-show/showfile/scene/%03d/name", n)] = ""; values[String(format: "/-show/showfile/scene/%03d/hasdata", n)] = 0.0 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { reply(.success(["ok": true])) }
             return
         }
         guard op == "save", let name = data["name"] as? String, !name.trimmingCharacters(in: .whitespaces).isEmpty, name.count <= 32,
