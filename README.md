@@ -3,6 +3,10 @@
 
 Consolas compatibles: Behringer X32 / X32 Rack (OSC, puerto 10023), XR18 / X Air (10024) y WING / WING Rack (OSC, puerto 2223). Control real en X32 y XR18: mezcla, canal completo (ganancia, gate, compresor, EQ, envíos, DCA, grupos), efectos, EQ y compresor de salidas, escenas de la consola, RTA, nombres y colores. En la WING: lo mismo (incluye DCA y grupos de mute por etiquetas, efectos premium FX 1–4 y recorrer las escenas del show abierto); guardar escenas y el RTA se hacen en la consola. La WING aún no se ha probado con una consola física.
 
+PRISMA MIX v1.3.1 — RTA como la consola
+- El RTA (página RTA y detrás del EQ) se muestra tal como lo calcula la consola, sin suavizado extra de la app.
+- X32: "Ajustes RTA" lee y cambia los ajustes de la propia consola: detector RMS/Peak, caída de 0.25 a 16 s y peak hold.
+
 PRISMA MIX v1.3 — respuesta rápida
 - Los cambios llegan a la consola mientras mueves el control (cada ~16 ms), no al soltarlo. Guardado local más liviano.
 - Tiras de Mezcla: un solo botón Envíos (abre Canal → Envíos) en lugar de Mon 1 / Mon 2.
